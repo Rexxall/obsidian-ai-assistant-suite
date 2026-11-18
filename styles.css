@@ -2662,6 +2662,12 @@
 .ap.mist-sidebar .mist-empty strong,
 .ap.mist-sidebar .mist-edit-title { font: var(--ap-title-3); }
 
+/* Review fields. Other plugins ship an unscoped `.ap :is(textarea)` rule; pin these so they never get a box without padding. */
+.mist-sidebar .mist-row-body textarea.mist-edit { min-height: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; overflow: hidden; }
+.ap.mist-sidebar .mist-row-body textarea.mist-edit { padding: 7px 10px; border-radius: var(--ap-r-field); background: var(--ap-page); box-shadow: var(--ap-hair); font: var(--ap-body); color: var(--ap-label); text-wrap-style: pretty; }
+.ap.mist-sidebar .mist-row-body textarea.mist-edit-title { padding: 8px 10px; font: var(--ap-title-3); }
+.ap.mist-sidebar .mist-row-body textarea.mist-edit:focus { box-shadow: var(--ap-hair); }
+
 /* Actions are capsules; selected ones are tinted with the accent. */
 .ap.mist-sidebar .mist-act { padding: 6px 13px 6px 11px; background: var(--ap-fill); box-shadow: none; color: var(--ap-label); font: 500 12px/16px var(--ap-font); }
 .ap.mist-sidebar .mist-act:hover { background: var(--ap-fill-strong); }
