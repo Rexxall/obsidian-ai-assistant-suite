@@ -9,7 +9,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in AI Assistant Suite: a messy note with suggested title, tags, folder and text; one suggestion opened to show the change; after Accept all the note is tidy and each change can be undone.">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in AI Assistant Suite: a messy note; suggested title, tags, folder and text changes, each with Apply; the tidied note with headings and a to-do list.">
 </picture>
 
 ## Start in three steps
