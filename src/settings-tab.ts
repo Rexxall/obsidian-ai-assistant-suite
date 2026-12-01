@@ -262,8 +262,8 @@ export class AiAssistantSettingTab extends PluginSettingTab {
         // 手机上的 localhost 是手机自己，连不到电脑上的 Ollama / LM Studio
         if (Platform.isMobile && provider.group === 'local' && !provider.localAgent && isLoopbackUrl(provider.baseUrl)) {
             containerEl.createEl('p', { cls: 'setting-item-description', text: tr(
-                '在手机上，localhost 指的是这部手机，不是你的电脑。要用电脑上的模型，在地址里填电脑在局域网里的地址（例如 http://192.168.1.20:11434），并让模型服务允许局域网访问。',
-                'On a phone, localhost is the phone itself, not your computer. To use a model on your computer, enter the computer\'s address on your network (for example http://192.168.1.20:11434) and let the model server accept connections from it.'
+                '在手机上，localhost 指的是这部手机，不是你的电脑。要用电脑上的模型，在地址里填电脑在局域网里的地址加上模型服务的端口（例如 http://192.168.1.20 再加 Ollama 的 :11434 或 LM Studio 的 :1234），并让模型服务允许局域网访问。',
+                'On a phone, localhost is the phone itself, not your computer. To use a model on your computer, enter the computer\'s address on your network with the model server\'s port (for example http://192.168.1.20 plus :11434 for Ollama or :1234 for LM Studio) and let the model server accept connections from it.'
             ) });
         }
 

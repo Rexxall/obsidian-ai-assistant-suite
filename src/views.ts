@@ -349,7 +349,9 @@ export class AssistantView extends ItemView {
         if (group.tasks.at(-1)?.content.noteApplied) return '已确认';
         if (group.tasks.at(-1)?.type === 'error') return '需重试';
         // Every part has been decided, applied or turned down, in whatever order: nothing is left to confirm.
-        const draft = group.tasks.find(t => t.content.noteDraft)?.content.noteDraft;
+        // 和 noteDraft() 用同一个挂点：最近的建议卡，没有时是最后一项（正文预览上可能挂着更早的空草稿）
+        const anchor = group.tasks.filter(t => t.type === 'one-click').at(-1) || group.tasks.at(-1);
+        const draft = anchor?.content.noteDraft;
         if (draft) {
             const keys = Object.keys(this.plugin.notePartsInfo(group, draft).parts);
             const decided = new Set([...(draft.applied || []), ...(draft.skipped || [])]);
@@ -528,7 +530,7 @@ export class AssistantView extends ItemView {
         const run = async (work: () => Promise<void>) => {
             if (this.noteApplying) return;
             this.noteApplying = true; this.render();
-            try { await work(); }
+            try { await work(); draft.stale = false; }
             catch (e) {
                 // 写入保护拦下了过期建议：卡片上一直标着，并给一个按新原文重新生成的按钮
                 if (/笔记已有新修改|note changed since|建议已过期|out of date/i.test(messageOf(e))) draft.stale = true;

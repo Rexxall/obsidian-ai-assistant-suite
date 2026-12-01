@@ -77,7 +77,7 @@ export const loopbackEndpoint = (config: ApiConfig | null | undefined): boolean 
     return !provider.localAgent && isLoopbackUrl(provider.baseUrl);
 };
 // Where a request goes, for a person deciding whether to send: the host and port, never the path.
-export const destinationHost = (config: ApiConfig | null | undefined): string => hostOf(providerOf(config).baseUrl);
+export const destinationHost = (config: ApiConfig | null | undefined): string => hostOf(providerOf(config).baseUrl).replace(/^[^@]*@/, '');
 export const providerLabel = (config: ApiConfig | null | undefined): string => providerOf(config).name;
 export const defaultModelOf = (providerId: string): string => getProvider(providerId)?.picks.find(p => p.scene === 'cheap')?.id || getProvider(providerId)?.picks[0]?.id || '';
 // 新装时先看钥匙串里已经有哪家的密钥（别的插件存过就不用再填）；都没有时用 DeepSeek。笔记是私人内容，不引导去 Gemini 免费档
@@ -688,7 +688,8 @@ export function onlyFuriganaAdded(original: string, output: string): boolean {
 const BUILT_IN_ACTIONS: [string, string][] = [
     ['笔记集中确认', 'Note review'], ['AI 变更', 'AI change'], ['重命名+元数据', 'Rename + properties'],
     ['更新元数据', 'Update properties'], ['移动文件', 'Move file'], ['自定义动作', 'Custom action'],
-    ['日文假名标注', 'Furigana'], ['整理', 'Tidy'],
+    ['日文假名标注', 'Furigana'], ['整理', 'Tidy'], ['结构优化', 'Tidy structure'], ['手账整理', 'Notebook tidy'],
+    ['总结', 'Summarise'], ['优化', 'Improve'], ['解释', 'Explain'], ['分析', 'Analyse'],
 ];
 export function historyActionLabel(action: string | null | undefined): string {
     const text = String(action || '');
