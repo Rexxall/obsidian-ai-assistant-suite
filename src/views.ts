@@ -1,6 +1,6 @@
 import { Notice, ItemView, MarkdownRenderer, Menu, setIcon } from 'obsidian';
 import type { App, EventRef, TAbstractFile, TFile, TFolder, WorkspaceLeaf } from 'obsidian';
-import { ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, GlassFuzzySuggestModal, GlassModal, confirmAction, isChineseInterface, tr } from './shared';
+import { ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, GlassFuzzySuggestModal, GlassModal, confirmAction, historyActionLabel, isChineseInterface, tr } from './shared';
 import { BatchProcessingModal, FolderSelectionModal } from './file-modals';
 import type AiAssistantSuite from './main';
 import type { AssistantSession, FolderSuggestion, HistoryItem, NoteDraft, NoteGroup, NoteMeta, NoteParts, NoteSuggestions, OneClickActions, StyleProposal, TagSuggestion, Task } from './types';
@@ -18,6 +18,20 @@ const messageOf = (error: unknown): string => (error as Error).message;
 const yamlText = (value: unknown): string => String(value);
 
 // One-click tasks carry their suggestions as an object; mover and tagger tasks carry a list.
+/**
+ * Only the latest run of a note is reviewed, so "Accept all" never reaches an older run's text.
+ * A run writes its tidied text (a diff preview) first and its suggestion card (one-click) last,
+ * so one run is everything after the card before it, up to its own card. Previews after the last
+ * card are a newer run that made no card (tidy only); failures after it keep the card they follow.
+ */
+function latestRound(tasks: Task[]): Task[] {
+    const cards = tasks.map((t, i) => (t.type === 'one-click' ? i : -1)).filter(i => i >= 0);
+    const last = cards.at(-1) ?? -1;
+    const after = tasks.slice(last + 1);
+    if (last < 0 || after.some(t => t.type === 'diff-preview')) return after.length ? after : tasks;
+    return tasks.slice((cards.at(-2) ?? -1) + 1);
+}
+
 function noteSuggestionsOf(task: Task | undefined): NoteSuggestions | undefined {
     const suggestions = task?.content.suggestions;
     return suggestions && !Array.isArray(suggestions) ? suggestions : undefined;
@@ -270,7 +284,7 @@ export class AssistantView extends ItemView {
             setIcon?.(row.createSpan({ cls: 'mist-recent-icon', attr: { 'aria-hidden': 'true' } }), 'file-text');
             const copy = row.createSpan({ cls: 'mist-recent-copy' });
             copy.createSpan({ text: file.basename, cls: 'mist-recent-name' });
-            copy.createSpan({ text: tr(`${item.action || '整理'} · ${this.mistTimeLabel(item.timestamp)}`, `${item.action || 'Tidy'} · ${this.mistTimeLabel(item.timestamp)}`), cls: 'mist-recent-meta' });
+            copy.createSpan({ text: `${historyActionLabel(item.action)} · ${this.mistTimeLabel(item.timestamp)}`, cls: 'mist-recent-meta' });
             row.onclick = () => this.plugin.app.workspace.getLeaf(false).openFile(file);
         }
     }
@@ -300,7 +314,7 @@ export class AssistantView extends ItemView {
             if (!groups.has(key)) groups.set(key, { file, tasks: [] });
             groups.get(key)!.tasks.push(task);
         }
-        return [...groups.values()].map(group=>{const last=group.tasks.findLastIndex(t=>!!t.content.noteApplied);if(last>=0&&last<group.tasks.length-1)group.tasks=group.tasks.slice(last+1);return group;});
+        return [...groups.values()].map(group=>{const last=group.tasks.findLastIndex(t=>!!t.content.noteApplied);if(last>=0&&last<group.tasks.length-1)group.tasks=group.tasks.slice(last+1);group.tasks=latestRound(group.tasks);return group;});
     }
 
     noteDraft(group: NoteGroup): NoteDraft {
@@ -334,6 +348,13 @@ export class AssistantView extends ItemView {
     noteStatus(group: NoteGroup): NoteStatus {
         if (group.tasks.at(-1)?.content.noteApplied) return '已确认';
         if (group.tasks.at(-1)?.type === 'error') return '需重试';
+        // Every part has been decided, applied or turned down, in whatever order: nothing is left to confirm.
+        const draft = group.tasks.find(t => t.content.noteDraft)?.content.noteDraft;
+        if (draft) {
+            const keys = Object.keys(this.plugin.notePartsInfo(group, draft).parts);
+            const decided = new Set([...(draft.applied || []), ...(draft.skipped || [])]);
+            if (keys.length && keys.every(k => decided.has(k))) return '已确认';
+        }
         return '待确认';
     }
 
@@ -487,7 +508,7 @@ export class AssistantView extends ItemView {
         const status = this.noteStatus(group);
         const done = status === '已确认';
         // 以前整篇一次确认的结果：没有分块记录，只能整篇撤销
-        const wholeDone = done && !draft.applied.length;
+        const wholeDone = done && !draft.applied.length && !!group.tasks.at(-1)?.content.noteApplied;
         const busy = !!this.noteApplying || !!this.workbenchRunning;
         this.renderMistNote(body, group.file, false);
         if (group.tasks.some(t => t.content?.demo)) {
@@ -508,7 +529,11 @@ export class AssistantView extends ItemView {
             if (this.noteApplying) return;
             this.noteApplying = true; this.render();
             try { await work(); }
-            catch (e) { new Notice(messageOf(e), 7000); }
+            catch (e) {
+                // 写入保护拦下了过期建议：卡片上一直标着，并给一个按新原文重新生成的按钮
+                if (/笔记已有新修改|note changed since|建议已过期|out of date/i.test(messageOf(e))) draft.stale = true;
+                else new Notice(messageOf(e), 7000);
+            }
             finally { this.noteApplying = false; this.render(); this.plugin.refreshAssistantViews?.(this); }
         };
         const setParts = (next: string[]) => run(async () => {
@@ -653,6 +678,16 @@ export class AssistantView extends ItemView {
                 if (shrink) r.panel.createDiv({ text: shrink, cls: 'mist-caption is-warn', attr: { role: 'alert' } });
                 r.tail();
             }
+        }
+        if (draft.stale && !wholeDone) {
+            const line = body.createEl('p', { cls: 'mist-caption', attr: { role: 'alert' } });
+            line.setText(tr('这篇笔记在建议生成后改过，建议已过期，没有写入。你的改动都在。', 'The note changed after these suggestions were made, so they were not applied. Your edits are kept.'));
+            const actions = body.createDiv({ cls: 'mist-error-actions' });
+            actions.createEl('button', { text: tr('按现在的原文重新生成', 'Generate again from the current note'), cls: 'mist-link is-strong' }).onclick = async () => {
+                if (this.workbenchRunning) return;
+                this.workbenchRunning = true;
+                try { await this.plugin.runOneClickSmartProcess(group.file); } finally { this.workbenchRunning = false; this.render(); }
+            };
         }
         const error = group.tasks.at(-1)?.type === 'error' ? group.tasks.at(-1) : null;
         if (!error && !wholeDone && !keys.length) {
@@ -1589,7 +1624,7 @@ export class AssistantView extends ItemView {
         const content = task.content || {};
         if (content.originalContent) {
             const original = card.createDiv({ cls: "ai-assistant-result-section" });
-            original.createEl("h4", { text: "Input" });
+            original.createEl("h4", { text: tr("输入", "Input") });
             original.createEl("p", {
                 text: content.originalContent,
                 cls: "ai-assistant-result-preview"
@@ -1597,7 +1632,7 @@ export class AssistantView extends ItemView {
         }
 
         const result = card.createDiv({ cls: "ai-assistant-result-section" });
-        result.createEl("h4", { text: "Result" });
+        result.createEl("h4", { text: tr("结果", "Result") });
         const output = result.createEl("pre", { cls: "ai-assistant-result-output" });
         output.setText(content.result || content.message || '');
 
@@ -1965,7 +2000,7 @@ export class AssistantView extends ItemView {
             });
 
             historyItem.createSpan({
-                text: item.action,
+                text: historyActionLabel(item.action),
                 cls: "history-action"
             });
 

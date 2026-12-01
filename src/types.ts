@@ -203,6 +203,8 @@ export interface NoteDraft {
     style?: Record<string, boolean>;
     styleList?: StyleProposal[];
     snapshotId?: string;
+    /** The note changed after these suggestions were made; they can no longer be applied. */
+    stale?: boolean;
     skipMeta?: string[];
     /** Whether to fill in the field defaults; unset follows useMeta unless skipDefaults. */
     useDefaults?: boolean;
