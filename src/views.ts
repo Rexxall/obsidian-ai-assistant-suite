@@ -60,16 +60,93 @@ export class AssistantNotePreview extends ItemView {
     getDisplayText(){return tr('笔记整文预览', 'Whole-note preview');}
     getIcon(){return 'file-check';}
     async onOpen(){this.contentEl.createEl('p',{text:tr('在笔记助手中选择正文建议。', 'Choose a text suggestion in the note assistant.')});}
+    private task: Task | null = null;
+    private mode: 'changes' | 'whole' = 'changes';
+
     async showTask(task: Task){
+        this.task = task;
+        await this.paint();
+    }
+
+    private async paint(){
+        const task = this.task;
+        if (!task) return;
         this.contentEl.empty();
         this.contentEl.addClass('ap', 'sn-document-preview');
-        this.contentEl.createEl('p',{text:tr('整文预览 · 原笔记尚未修改', 'Whole-note preview · the note is not changed yet'),cls:'sn-muted'});
-        this.contentEl.createEl('h2',{text:task.content.file!.basename});
-        const body=this.contentEl.createDiv({cls:'markdown-rendered'});
-        const c=task.content,h=c.reviewHunks||this.plugin.buildReviewHunks(c.originalContent!,c.proposedContent!);
-        const text=this.plugin.composeReviewContent(c.originalContent!,h,c.reviewSelected||h.map(v=>v.id)).replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/,'');
-        await MarkdownRenderer.render(this.app,text,body,task.content.file!.path,this);
+        const c = task.content;
+        const hunks = c.reviewHunks ||= this.plugin.buildReviewHunks(c.originalContent!, c.proposedContent!);
+        if (!Array.isArray(c.reviewSelected)) c.reviewSelected = hunks.map(h => h.id);
+        const selected = c.reviewSelected;
+        const locked = !!c.applied || !!c.applying;
+
+        const head = this.contentEl.createDiv({ cls: 'sn-compare-head' });
+        head.createEl('p', { text: tr('整理前后对比 · 原笔记尚未修改', 'Before and after · the note is not changed yet'), cls: 'sn-muted' });
+        head.createEl('h2', { text: task.content.file!.basename });
+        const bar = head.createDiv({ cls: 'sn-compare-bar' });
+        const tabs = bar.createDiv({ cls: 'sn-compare-tabs', attr: { role: 'tablist' } });
+        for (const [value, name] of [['changes', tr('逐处对比', 'Change by change')], ['whole', tr('整文预览', 'Whole note')]] as const) {
+            const tab = tabs.createEl('button', { text: name, attr: { role: 'tab', 'aria-selected': String(this.mode === value) } });
+            tab.onclick = () => { this.mode = value; void this.paint(); };
+        }
+        const count = bar.createSpan({ cls: 'sn-compare-count', attr: { 'aria-live': 'polite' } });
+        const setCount = () => count.setText(tr(`${hunks.length} 处改动 · 采用 ${selected.length} 处`, `${hunks.length} ${hunks.length === 1 ? 'change' : 'changes'} · using ${selected.length}`));
+        setCount();
+        // A change toggled here is what “Apply” writes; the sidebar shows the same count.
+        const choose = (ids: number[]) => {
+            c.reviewSelected = ids;
+            this.plugin.refreshAssistantViews();
+            void this.paint();
+        };
+        if (!locked && hunks.length > 1) {
+            bar.createEl('button', { text: tr('全部采用', 'Use all'), cls: 'sn-compare-link' }).onclick = () => choose(hunks.map(h => h.id));
+            bar.createEl('button', { text: tr('全部不用', 'Use none'), cls: 'sn-compare-link' }).onclick = () => choose([]);
+        }
+
+        if (this.mode === 'whole') {
+            const body = this.contentEl.createDiv({ cls: 'markdown-rendered sn-compare-whole' });
+            const text = this.plugin.composeReviewContent(c.originalContent!, hunks, selected).replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
+            await MarkdownRenderer.render(this.app, text, body, task.content.file!.path, this);
+            return;
+        }
+
+        // The note top to bottom: unchanged parts folded, each change as the old text (red) above the
+        // suggested text (green), both rendered, with a switch to use it or not.
+        const lines = c.originalContent!.match(/[^\n]*\n|[^\n]+$/g) || [];
+        const doc = this.contentEl.createDiv({ cls: 'sn-compare-doc' });
+        const path = task.content.file!.path;
+        const renderInto = async (el: HTMLElement, markdown: string) => {
+            const target = el.createDiv({ cls: 'markdown-rendered' });
+            await MarkdownRenderer.render(this.app, markdown, target, path, this);
+        };
+        const unchanged = async (from: number, to: number) => {
+            // Properties stay out of the reading view, as in Obsidian's own.
+            const text = lines.slice(from, to).join('').replace(from === 0 ? /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/ : /$^/, '');
+            if (!text.trim()) return;
+            const block = doc.createDiv({ cls: 'sn-compare-same' });
+            const count = to - from;
+            if (count <= 6) { await renderInto(block, text); return; }
+            const fold = block.createEl('button', { cls: 'sn-compare-fold', text: tr(`${count} 行没有改动`, `${count} unchanged lines`) });
+            fold.onclick = async () => { fold.remove(); await renderInto(block, text); };
+        };
+        let cursor = 0;
+        for (const hunk of hunks) {
+            await unchanged(cursor, hunk.start);
+            const used = selected.includes(hunk.id);
+            const card = doc.createDiv({ cls: `sn-compare-change ${used ? 'is-used' : 'is-skipped'}` });
+            const top = card.createDiv({ cls: 'sn-compare-change-head' });
+            top.createSpan({ text: hunk.atomic ? tr('整篇一起改（保持文档结构完整）', 'The whole note at once (keeps its structure)') : tr(`第 ${hunk.id + 1} 处 · 原文第 ${hunk.start + 1} 行`, `Change ${hunk.id + 1} · line ${hunk.start + 1}`) });
+            const toggle = top.createEl('button', { cls: `sn-compare-toggle ${used ? 'is-on' : ''}`, text: used ? tr('采用', 'Using') : tr('不用', 'Not using'), attr: { 'aria-pressed': String(used), 'aria-label': used ? tr('不用这处修改', 'Do not use this change') : tr('采用这处修改', 'Use this change') } });
+            toggle.disabled = locked;
+            toggle.onclick = () => choose(used ? selected.filter(id => id !== hunk.id) : [...selected, hunk.id]);
+            if (hunk.before.trim()) await renderInto(card.createDiv({ cls: 'sn-compare-before' }), hunk.before);
+            else card.createDiv({ cls: 'sn-compare-before is-empty', text: tr('（原来这里没有内容）', '(nothing here before)') });
+            if (hunk.after.trim()) await renderInto(card.createDiv({ cls: 'sn-compare-after' }), hunk.after);
+            else card.createDiv({ cls: 'sn-compare-after is-empty', text: tr('（建议删掉这段）', '(suggests removing this)') });
+            cursor = hunk.end;
+        }
+        await unchanged(cursor, lines.length);
     }
+
 }
 
 export class AssistantView extends ItemView {
@@ -656,7 +733,9 @@ export class AssistantView extends ItemView {
             if (chosenDiff) {
                 const hunks = chosenDiff.content.reviewHunks || this.plugin.buildReviewHunks(chosenDiff.content.originalContent!, chosenDiff.content.proposedContent!);
                 const lost = Math.round((1 - String(chosenDiff.content.proposedContent || '').length / Math.max(1, String(chosenDiff.content.originalContent || '').length)) * 100);
-                stat = tr(`${shrink ? `短了 ${lost}% · ` : ''}${hunks.length} 处改动`, `${shrink ? `${lost}% shorter · ` : ''}${hunks.length} changes`);
+                const using = Array.isArray(chosenDiff.content.reviewSelected) ? chosenDiff.content.reviewSelected.length : hunks.length;
+                const changes = using === hunks.length ? tr(`${hunks.length} 处改动`, `${hunks.length} changes`) : tr(`采用 ${using} / ${hunks.length} 处改动`, `using ${using} of ${hunks.length} changes`);
+                stat = tr(`${shrink ? `短了 ${lost}% · ` : ''}${changes}`, `${shrink ? `${lost}% shorter · ` : ''}${changes}`);
                 // 手账整理：说清放了几张纸片、去掉了几行重复属性；原话被改了放最前面
                 const nb = chosenDiff.content.notebook;
                 if (nb) stat = tr([nb.changed ? `改了 ${nb.changed} 句原话` : '', `${nb.cards} 张纸片`, nb.dupLines ? `去掉 ${nb.dupLines} 行重复属性` : ''].filter(Boolean).join(' · '),

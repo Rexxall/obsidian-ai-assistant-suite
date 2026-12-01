@@ -3089,3 +3089,30 @@
 }
 .rak-ai .rak-advanced[open] > summary { color: var(--text-normal); }
 /* ---- end rex-ai-kit.css ---- */
+
+/* Before and after: the note top to bottom, each change as the old text above the suggestion. */
+.ap.sn-document-preview > :is(.sn-compare-head, .sn-compare-doc, .sn-compare-whole) { max-width: 720px; margin-inline: auto; }
+.ap.sn-document-preview .sn-compare-head h2 { font: var(--ap-title-3); color: var(--ap-label-2); margin: 0 0 var(--ap-s3); }
+.ap.sn-document-preview .sn-compare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ap-s2) var(--ap-s3); margin-bottom: var(--ap-s5); }
+.ap.sn-document-preview .sn-compare-tabs { display: inline-flex; padding: 2px; border-radius: var(--ap-r-pill); background: var(--ap-fill); }
+.ap.sn-document-preview .sn-compare-tabs button { height: 28px; padding: 0 12px; border-radius: var(--ap-r-pill); background: transparent; box-shadow: none; color: var(--ap-label-2); font: 500 12px/16px var(--ap-font); }
+.ap.sn-document-preview .sn-compare-tabs button[aria-selected="true"] { background: var(--background-primary); color: var(--text-normal); box-shadow: var(--ap-hair); }
+.ap.sn-document-preview .sn-compare-count { color: var(--ap-label-2); font: 400 12px/16px var(--ap-font); }
+.ap.sn-document-preview .sn-compare-link { height: auto; padding: 0; background: transparent; box-shadow: none; color: var(--ap-accent); font: 500 12px/16px var(--ap-font); }
+.ap.sn-document-preview .sn-compare-doc { display: grid; gap: var(--ap-s3); }
+.ap.sn-document-preview .sn-compare-same { color: var(--ap-label-2); }
+.ap.sn-document-preview .sn-compare-fold { height: auto; padding: 4px 10px; border-radius: var(--ap-r-pill); background: var(--ap-fill); box-shadow: none; color: var(--ap-label-2); font: 400 12px/16px var(--ap-font); }
+.ap.sn-document-preview .sn-compare-change { display: grid; gap: 0; overflow: hidden; border-radius: var(--ap-r-group); box-shadow: var(--ap-hair); }
+.ap.sn-document-preview .sn-compare-change-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ap-s3); padding: 8px 12px; color: var(--ap-label-2); font: 500 12px/16px var(--ap-font); }
+.ap.sn-document-preview .sn-compare-before,
+.ap.sn-document-preview .sn-compare-after { padding: 4px 14px; }
+.ap.sn-document-preview .sn-compare-before { background: color-mix(in srgb, var(--text-error) 9%, var(--background-primary)); }
+.ap.sn-document-preview .sn-compare-after { background: color-mix(in srgb, var(--text-success, var(--color-green)) 10%, var(--background-primary)); }
+.ap.sn-document-preview .sn-compare-change.is-skipped .sn-compare-after { opacity: .45; }
+.ap.sn-document-preview .sn-compare-change.is-used .sn-compare-before { opacity: .6; }
+.ap.sn-document-preview :is(.sn-compare-before, .sn-compare-after).is-empty { padding: 10px 14px; color: var(--ap-label-2); font: 400 12px/16px var(--ap-font); }
+.ap.sn-document-preview .sn-compare-toggle { height: 26px; min-width: 64px; padding: 0 12px; border-radius: var(--ap-r-pill); background: var(--ap-fill); box-shadow: none; color: var(--ap-label-2); font: 600 12px/16px var(--ap-font); }
+.ap.sn-document-preview .sn-compare-toggle.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .ap.sn-document-preview .sn-compare-toggle { transition: background-color 160ms ease, color 160ms ease; }
+}
