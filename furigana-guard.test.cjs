@@ -23,3 +23,19 @@ test('any other change to the text is refused',()=>{
  assert.ok(!onlyFuriganaAdded(note,note.replace('検討する','検討します')));
  assert.ok(!onlyFuriganaAdded(note,note.replace('- 会議','* 会議')));
 });
+
+test('readings already in the note, brackets and spacing must stay',()=>{
+ const withRuby='<ruby>会議<rt>かいぎ</rt></ruby>です';
+ assert.ok(!onlyFuriganaAdded(withRuby,'会議です'));
+ assert.ok(onlyFuriganaAdded(withRuby,'<ruby>会議<rt>かいぎ</rt></ruby>です'));
+ assert.ok(!onlyFuriganaAdded('会議（かな）です','会議です'));
+ assert.ok(!onlyFuriganaAdded('    indented\nline  \nnext','indented\nline\nnext'));
+ assert.ok(!onlyFuriganaAdded('会議','<ruby>会議<rt>meeting</rt></ruby>'));
+ const code='```\n会議\n```';
+ assert.ok(onlyFuriganaAdded(code,'```\n会議(かいぎ)\n```'));
+});
+test('echoed rules: outer blank lines and a rule the note already has',()=>{
+ assert.equal(dropEchoedRules('正文','\n---\n正文\n---\n'),'正文');
+ assert.equal(dropEchoedRules('正文\n---','---\n正文\n---\n---'),'正文\n---');
+ assert.equal(dropEchoedRules('    code','    code'),'    code');
+});

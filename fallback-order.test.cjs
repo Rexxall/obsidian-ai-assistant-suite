@@ -30,6 +30,9 @@ test('a cloud backup that answered once does not go ahead of a model on this com
  const local={id:'l',name:'Local',ai:{provider:'ollama',model:'m'}},cloud={id:'c',name:'Cloud',ai:{provider:'openai',model:'m'},allowFallback:true};
  p.lastWorkingConfigId='c';
  assert.equal(p.orderConfigsForFallback([local,cloud]).map(c=>c.id).join(),'l,c');
+ // "Other (OpenAI compatible)" on localhost counts the same.
+ const custom={id:'o',name:'Own',ai:{provider:'custom',model:'m',baseUrl:'http://127.0.0.1:8080/v1'}};
+ assert.equal(p.orderConfigsForFallback([custom,cloud]).map(c=>c.id).join(),'o,c');
  // Between two cloud services the one that answered last still goes first.
  assert.equal(p.orderConfigsForFallback([{...cloud,id:'x'},cloud]).map(c=>c.id).join(),'c,x');
 });

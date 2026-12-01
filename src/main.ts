@@ -5,7 +5,7 @@ import type { AiSlot, HttpRequest, ModelCacheData } from './vendor/rex-ai-kit/in
 import { at, list, num, str } from './vendor/rex-ai-kit/json';
 import { AiClient, ModelCache, getProvider, migrateKey, nodeCliRunner, requestUrlTransport } from './vendor/rex-ai-kit/index';
 import * as mergeDraft from './merge-draft';
-import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAULT_SETTINGS, FIRST_RUN_ORDER, GlassModal, PLUGIN_SECRET_PREFIX, PROMPT_DEFAULTS, REDACTED_API_KEY, SETTINGS_KINDS, aiLang, classifyApiError, connectionChecks, defaultModelOf, describeApiProblem, hostOf, dropEchoedRules, withoutFurigana, isChineseInterface, destinationHost, onlyFuriganaAdded, onThisDevice, providerLabel, providerOf, readLegacyKey, sharedSecretNameFor, slotFromLegacyConfig, slotOf, tr } from './shared';
+import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAULT_SETTINGS, FIRST_RUN_ORDER, GlassModal, PLUGIN_SECRET_PREFIX, PROMPT_DEFAULTS, REDACTED_API_KEY, SETTINGS_KINDS, aiLang, classifyApiError, connectionChecks, defaultModelOf, describeApiProblem, hostOf, dropEchoedRules, trimBlankLines, withoutFurigana, isChineseInterface, destinationHost, onlyFuriganaAdded, loopbackEndpoint, onThisDevice, providerLabel, providerOf, readLegacyKey, sharedSecretNameFor, slotFromLegacyConfig, slotOf, tr } from './shared';
 import { AssistantNotePreview, AssistantView } from './views';
 import { BatchFileSelectionModal, MERGE_BLOCKERS, MergeDraftModal, MergeNotePicker, mergeLabels } from './modals';
 import type { PromptSettingKey } from './modals';
@@ -106,6 +106,9 @@ interface NotebookMarks {
 
 /** The 1.x panel kept a history list; exportProcessingResults() still looks for it. */
 type LegacyAssistantView = AssistantView & { history?: unknown[] };
+
+/** Passed as the model override: use the helper model of whichever configuration answers. */
+const AUXILIARY_MODEL = '\u0000auxiliary';
 
 /** Where a batch sends notes, in order. */
 interface BatchDestination {
@@ -277,7 +280,7 @@ class AiAssistantSuite extends Plugin {
         const index = candidates.findIndex(c => c.id === this.lastWorkingConfigId);
         if (index <= 0) return candidates;
         // 主服务在这台设备上时，一次失败不能让云端备用从此排到前面：每篇仍先试本机
-        if (onThisDevice(candidates[0]) && !onThisDevice(candidates[index])) return candidates;
+        if (loopbackEndpoint(candidates[0]) && !loopbackEndpoint(candidates[index])) return candidates;
         return [candidates[index], ...candidates.slice(0, index), ...candidates.slice(index + 1)];
     }
 
@@ -377,6 +380,12 @@ class AiAssistantSuite extends Plugin {
                 }
                 return config;
             }) as ApiConfig[];
+        }
+        // 导出的设置不带这库自己的记录（处理记录、合并草稿、撤销）；导入时留着本库的，不清掉
+        const local = this.settings as Partial<Settings>;
+        for (const key of ['processingHistory', 'mergeDrafts', 'rollbackHistory', 'rollbackRedoHistory'] as const) {
+            const incoming = at(importedSettings, key);
+            if (!Array.isArray(incoming) || incoming.length === 0) (merged as unknown as Record<string, unknown>)[key] = local[key] ?? merged[key];
         }
         return merged;
     }
@@ -1212,7 +1221,9 @@ class AiAssistantSuite extends Plugin {
     // 对单个配置发一次请求。地址、请求格式、超时和取消都交给 rex-ai-kit；请求一律走 requestUrl（不受跨域限制、手机可用）
     async _callSingleConfig(prompt: string, modelNameOverride: string | null, expectJson: boolean, activeConfig: ApiConfig, options: RequestOptions = {}): Promise<string> {
         const provider = providerOf(activeConfig);
-        const slot = { ...slotOf(activeConfig), model: modelNameOverride || slotOf(activeConfig).model || defaultModelOf(provider.id) };
+        // 辅助模型按这次实际用的配置取：每个配置有自己的辅助模型和主模型，备用切换时也不会把别家的模型名带过去
+        const override = modelNameOverride === AUXILIARY_MODEL ? (activeConfig.auxiliaryModelName || '') : modelNameOverride;
+        const slot = { ...slotOf(activeConfig), model: override || slotOf(activeConfig).model || defaultModelOf(provider.id) };
         if (provider.id === 'custom' && !provider.baseUrl) {
             throw Object.assign(new Error(tr('还没有填写接口地址，请在设置里填写。', 'No server address yet. Add one in settings.')), { kind: 'no-url' });
         }
@@ -1682,6 +1693,11 @@ class AiAssistantSuite extends Plugin {
 
         // 取消或什么都没选：回到原处，不留结果卡
         if (!selectedFiles || selectedFiles.length === 0) return;
+        // 没有能用的模型连接就不开始，免得什么都没发却记成“成功”
+        if (!this.hasUsableConfig()) {
+            new Notice(tr('还没有能用的模型连接，先在设置里接一个再批量处理。', 'No model connection is ready. Connect one in settings, then run the batch.'), 6000);
+            return;
+        }
 
         const send = this.describeBatchSend(selectedFiles);
         const firstDestination = send.destinations[0];
@@ -1712,19 +1728,22 @@ class AiAssistantSuite extends Plugin {
         let processedCount = 0;
         let errorCount = 0;
 
+        // 中途停下的那一篇只做了一部分：不算成功，也不算失败
+        let partialCount = 0;
+        const showStopped = () => this.view!.updateTask(taskId, {
+            title: tr('批量处理已中断', 'Batch stopped'),
+            content: {
+                ...this.view!.getTask(taskId)!.content,
+                processedCount,
+                errorCount,
+                canInterrupt: false,
+                message: tr(`处理已中断！已处理: ${processedCount}, 失败: ${errorCount}${partialCount ? `，停在中途: ${partialCount}` : ''}`, `Stopped. Done: ${processedCount}, failed: ${errorCount}${partialCount ? `, stopped partway: ${partialCount}` : ''}`)
+            }
+        });
         for (const file of selectedFiles) {
             // 检查是否被中断
             if (this.batchProcessInterrupted) {
-                this.view!.updateTask(taskId, {
-                    title: tr('批量处理已中断', 'Batch stopped'),
-                    content: {
-                        ...this.view!.getTask(taskId)!.content,
-                        processedCount,
-                        errorCount,
-                        canInterrupt: false,
-                        message: tr(`处理已中断！已处理: ${processedCount}, 失败: ${errorCount}`, `Stopped. Done: ${processedCount}, failed: ${errorCount}`)
-                    }
-                });
+                showStopped();
                 return;
             }
 
@@ -1747,7 +1766,7 @@ class AiAssistantSuite extends Plugin {
                 // 中断也在这篇的步骤之间生效：已发出的那一步等它回来，后面的步骤不再发
                 await this.runOneClickSmartProcess(file, null, () => this.batchProcessInterrupted);
                 const failed=this.view!.tasks.some(t=>!beforeIds.has(t.id)&&t.type==='error'&&t.content?.file===file);
-                if(failed)errorCount++;else processedCount++;
+                if(this.lastCancelled===file.path)partialCount++;else if(failed)errorCount++;else processedCount++;
 
                 // 添加延迟以避免API限制；已经按了中断就不再等
                 if (!this.batchProcessInterrupted) await new Promise(resolve => window.setTimeout(resolve, 1000));
@@ -1758,6 +1777,11 @@ class AiAssistantSuite extends Plugin {
             }
         }
 
+        // 停在最后一篇的中途：照“已中断”报，不报“完成”
+        if (this.batchProcessInterrupted) {
+            showStopped();
+            return;
+        }
         // 完成处理
         this.view!.updateTask(taskId, {
             title: tr('批量处理完成', 'Batch finished'),
@@ -2030,9 +2054,9 @@ class AiAssistantSuite extends Plugin {
                 }
             });
 
-            // 清理可能的代码块标记
-            let cleanedContent = newContent.trim();
-            if (cleanedContent.startsWith('```')) {
+            // 清理可能的代码块标记（原文本身就以代码块开头时不动）；只去掉首尾空行，第一行的缩进要留
+            let cleanedContent = trimBlankLines(newContent);
+            if (cleanedContent.startsWith('```') && !trimBlankLines(contentToProcess).startsWith('```')) {
                 const lines = cleanedContent.split('\n');
                 if (lines[0].match(/^```/)) {
                     lines.shift();
@@ -2040,7 +2064,7 @@ class AiAssistantSuite extends Plugin {
                 if (lines[lines.length - 1].match(/^```/)) {
                     lines.pop();
                 }
-                cleanedContent = lines.join('\n').trim();
+                cleanedContent = trimBlankLines(lines.join('\n'));
             }
 
             // 修正 inline code 中错误的 ruby：强制改成 括号假名 形式
@@ -2064,7 +2088,10 @@ class AiAssistantSuite extends Plugin {
                     proposedContent = originalFullContent.replace(contentToProcess, cleanedContent);
                 }
             } else {
-                proposedContent = originalFrontmatter + cleanedContent;
+                // 原文前后的空行照原样放回，只换中间加了读音的部分
+                const lead = /^(?:[ \t]*\r?\n)*/.exec(contentToProcess)![0];
+                const tail = /(?:\r?\n[ \t]*)*$/.exec(contentToProcess)![0];
+                proposedContent = originalFrontmatter + lead + cleanedContent + tail;
             }
 
             progressNotice?.hide();
@@ -2259,7 +2286,7 @@ class AiAssistantSuite extends Plugin {
                     progressNotice.setMessage(tr(`检测到 ${tagsToTranslate.length} 个长英文标签，正在翻译...`, `Found ${tagsToTranslate.length} long English tags, translating…`));
                     const translationPrompt = this.getTranslationPrompt(tagsToTranslate);
                     try {
-                        const translationResult = await this.makeApiRequest(translationPrompt, this.getAuxiliaryModelName());
+                        const translationResult = await this.makeApiRequest(translationPrompt, AUXILIARY_MODEL);
                         const translations = translationResult.trim().split('\n');
                         if (translations && translations.length === tagsToTranslate.length) {
                             translations.forEach((translatedTag, i) => {
@@ -2613,11 +2640,12 @@ ${contextForPrompt}${this.vaultRulesBlock()}${this.languageHintBlock(contentToPr
                         }
                     });
 
-                    if (tagsToTranslate.length > 0) {
+                    // 已经按了中断：翻译是另一次请求，不再发
+                    if (tagsToTranslate.length > 0 && !shouldStop()) {
                         progressNotice.setMessage(tr(`检测到 ${tagsToTranslate.length} 个长英文标签，正在翻译...`, `Found ${tagsToTranslate.length} long English tags, translating…`));
                         const translationPrompt = this.getTranslationPrompt(tagsToTranslate);
                         try {
-                            const translationResult = await this.makeApiRequest(translationPrompt, this.getAuxiliaryModelName());
+                            const translationResult = await this.makeApiRequest(translationPrompt, AUXILIARY_MODEL);
                             const translations = translationResult.trim().split('\n');
                             if (translations && translations.length === tagsToTranslate.length) {
                                 translations.forEach((translatedTag, i) => {
@@ -3224,7 +3252,7 @@ Make sure the JSON is valid.`) + this.vaultRulesBlock(true) + this.languageHintB
             // 调用AI
             progressNotice.setMessage(tr(`正在执行AI${this.getActionName(action)}...`, `Running AI ${this.getActionName(action)}…`));
 
-            const result = await this.makeApiRequest(prompt, this.getAuxiliaryModelName(), false, null, {
+            const result = await this.makeApiRequest(prompt, AUXILIARY_MODEL, false, null, {
                 label: this.getActionName(action),
                 stream: true
             });
@@ -3374,10 +3402,16 @@ ${content}`)
 
     // 结果卡上的“输入”写实际发出去的范围：模板用了 {{content}} 就是整篇，即使选中了一段
     customActionInput(template: string | null | undefined, context: ActionContext): string {
-        const usesContent = !String(template || '').trim() || String(template).includes('{{content}}');
-        if (!usesContent) return context.selection || context.content;
-        if (!context.selection) return context.content;
-        return tr(`整篇笔记都发了（模板用了 {{content}}），选中的是：\n${context.selection}`, `The whole note was sent (the template uses {{content}}). Selected:\n${context.selection}`);
+        const text = String(template || '');
+        const usesContent = !text.trim() || text.includes('{{content}}');
+        const usesSelection = text.includes('{{selection}}');
+        if (usesContent) {
+            return context.selection
+                ? tr(`整篇笔记都发了（模板用了 {{content}}），选中的是：\n${context.selection}`, `The whole note was sent (the template uses {{content}}). Selected:\n${context.selection}`)
+                : context.content;
+        }
+        if (usesSelection) return context.selection || tr('（没有选中内容，发出的选区是空的）', '(Nothing was selected, so the selection sent was empty.)');
+        return tr('没有发送笔记内容，只发了模板文字（和其中的文件名）。', 'No note text was sent, only the template (and any file name in it).');
     }
 
     renderCustomPrompt(template: string | null | undefined, context: ActionContext): string {
@@ -3455,7 +3489,7 @@ ${content}`)
                 content: { file: context.file, streamingContent: '' }
             });
 
-            const result = await this.makeApiRequest(prompt, this.getAuxiliaryModelName(), false, null, {
+            const result = await this.makeApiRequest(prompt, AUXILIARY_MODEL, false, null, {
                 label: action.name || tr('自定义动作', 'Custom action'),
                 stream: true,
                 onStream: (_delta, accumulated) => {

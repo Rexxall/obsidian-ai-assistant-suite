@@ -70,6 +70,12 @@ export const onThisDevice = (config: ApiConfig | null | undefined): boolean => {
     const provider = providerOf(config);
     return provider.group === 'local' && !provider.localAgent && isLoopbackUrl(provider.baseUrl);
 };
+// The request goes to a server on this device first (any provider, even "Other"), whether or not
+// that server then forwards to a cloud. Used to keep such a main config ahead of cloud backups.
+export const loopbackEndpoint = (config: ApiConfig | null | undefined): boolean => {
+    const provider = providerOf(config);
+    return !provider.localAgent && isLoopbackUrl(provider.baseUrl);
+};
 // Where a request goes, for a person deciding whether to send: the host and port, never the path.
 export const destinationHost = (config: ApiConfig | null | undefined): string => hostOf(providerOf(config).baseUrl);
 export const providerLabel = (config: ApiConfig | null | undefined): string => providerOf(config).name;
@@ -630,16 +636,51 @@ export function withoutFurigana(text: string): string {
 // Models sometimes echo the --- lines the prompt put around the note. When the note itself does
 // not start (or end) with one, they are dropped, or they would turn the body into properties.
 export function dropEchoedRules(original: string, output: string): string {
-    let lines = output.split('\n');
-    if (lines[0]?.trim() === '---' && original.trimStart().split('\n')[0]?.trim() !== '---') lines = lines.slice(1);
-    const lastOriginal = original.trimEnd().split('\n').pop()?.trim();
-    if (lines.length && lines[lines.length - 1].trim() === '---' && lastOriginal !== '---') lines = lines.slice(0, -1);
-    return lines.join('\n').trim();
+    // How many --- lines open (or close) a text, blank lines between them not counted.
+    const edgeRules = (lines: string[]) => {
+        let n = 0;
+        for (const line of lines) {
+            if (!line.trim()) continue;
+            if (line.trim() !== '---') break;
+            n++;
+        }
+        return n;
+    };
+    const originalLines = original.split('\n');
+    let lines = trimBlankLines(output).split('\n');
+    for (let extra = edgeRules(lines) - edgeRules(originalLines); extra > 0; extra--) lines = trimBlankLines(lines.slice(1).join('\n')).split('\n');
+    for (let extra = edgeRules([...lines].reverse()) - edgeRules([...originalLines].reverse()); extra > 0; extra--) lines = trimBlankLines(lines.slice(0, -1).join('\n')).split('\n');
+    return lines.join('\n');
 }
 
+// Blank lines at the start and end go; the first line's indentation stays.
+export function trimBlankLines(text: string): string {
+    return text.replace(/^(?:[ \t]*\r?\n)+/, '').replace(/(?:\r?\n[ \t]*)+$/, '').replace(/^[ \t]+$/, '');
+}
+
+// The output may only add readings to the original: <ruby> and </ruby>, <rt>reading</rt> and
+// <rp>…</rp> around existing text, or 漢字(かな) brackets right after kanji (the form used in code).
+// Everything else, existing ruby, brackets, spaces and line breaks included, must match exactly.
 export function onlyFuriganaAdded(original: string, output: string): boolean {
-    const plain = (text: string) => withoutFurigana(text).replace(/\r\n/g, '\n').replace(/[ \t]+$/gm, '').trim();
-    return plain(original) === plain(output);
+    const a = trimBlankLines(original.replace(/\r\n/g, '\n'));
+    const b = trimBlankLines(output.replace(/\r\n/g, '\n'));
+    const kana = '[\\u3041-\\u309f\\u30a0-\\u30ffー・]+';
+    const inserts = [
+        /^<ruby>/, /^<\/ruby>/, /^<rp>[^<]*<\/rp>/,
+        new RegExp(`^<rt>${kana}<\\/rt>`),
+    ];
+    const bracket = new RegExp(`^[(（【]${kana}[)）】]`);
+    const kanji = /[\u3400-\u9fff\uf900-\ufaff々〆ヶ]/;
+    let i = 0, j = 0;
+    while (j < b.length) {
+        if (i < a.length && a[i] === b[j]) { i++; j++; continue; }
+        const rest = b.slice(j);
+        const tag = inserts.map(re => re.exec(rest)?.[0]).find(Boolean)
+            || (j > 0 && kanji.test(b[j - 1]) ? bracket.exec(rest)?.[0] : undefined);
+        if (!tag) return false;
+        j += tag.length;
+    }
+    return i === a.length;
 }
 
 // History keeps the action name in the language it was written in. Built-in names are shown in the

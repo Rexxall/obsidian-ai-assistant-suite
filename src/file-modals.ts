@@ -26,6 +26,8 @@ const toText = (value: unknown): string => (value as { toString(): string }).toS
 // 批量处理选择模态框
 export class BatchProcessingModal extends GlassModal {
     onChoose: (...choice: BatchChoice) => void;
+    // 选文件时在确认前写出几篇、多大、发给谁（和其他批量入口同一份说明）
+    summarize: ((files: TFile[], box: HTMLElement) => void) | null = null;
 
     constructor(app: App, onChoose: (...choice: BatchChoice) => void) {
         super(app);
@@ -69,6 +71,7 @@ export class BatchProcessingModal extends GlassModal {
         const modal = new AdvancedFileSelectionModal(this.app, (selectedFiles) => {
             this.onChoose('files', selectedFiles);
         });
+        modal.summarize = this.summarize;
         modal.open();
     }
 
@@ -100,6 +103,9 @@ export class AdvancedFileSelectionModal extends GlassModal {
     statsText?: HTMLElement;
     fileListContainer?: HTMLElement;
     bottomSelectedCount?: HTMLElement;
+
+    summarize: ((files: TFile[], box: HTMLElement) => void) | null = null;
+    summaryBox: HTMLElement | null = null;
 
     constructor(app: App, onChoose: (files: TFile[]) => void) {
         super(app);
@@ -832,6 +838,7 @@ export class AdvancedFileSelectionModal extends GlassModal {
     }
 
     renderBottomActions(container: HTMLElement): void {
+        if (this.summarize) this.summaryBox = container.createDiv();
         const actionsContainer = container.createDiv({ cls: "ai-assistant-bottom-actions" });
 
         const selectedCount = actionsContainer.createSpan({
@@ -871,6 +878,10 @@ export class AdvancedFileSelectionModal extends GlassModal {
         }
         if (this.bottomSelectedCount) {
             this.bottomSelectedCount.textContent = tr(`已选择 ${this.selectedFiles.size} 个文件`, `${this.selectedFiles.size} files selected`);
+        }
+        if (this.summaryBox && this.summarize) {
+            this.summaryBox.empty();
+            if (this.selectedFiles.size) this.summarize(Array.from(this.selectedFiles), this.summaryBox);
         }
     }
 

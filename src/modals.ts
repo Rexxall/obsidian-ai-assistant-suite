@@ -229,6 +229,7 @@ export class BatchFileSelectionModal extends GlassModal {
         deselectAllBtn.addEventListener('click', refresh);
         refresh();
         confirmBtn.onclick = () => {
+            this.chosen = true;
             this.close();
             this.onChoose(this.selectedFiles);
         };
@@ -236,8 +237,13 @@ export class BatchFileSelectionModal extends GlassModal {
         const cancelBtn = confirmContainer.createEl('button', { text: tr('取消', 'Cancel') });
         cancelBtn.onclick = () => {
             this.close();
-            this.onChoose(null);
         };
+    }
+
+    // Esc 或点外面关掉，也算取消：等结果的一方不能一直挂着
+    private chosen = false;
+    onClose() {
+        if (!this.chosen) { this.chosen = true; this.onChoose(null); }
     }
 }
 

@@ -1854,6 +1854,7 @@ export class AssistantView extends ItemView {
                 void this.plugin.runFolderBatchProcess(selection);
             }
         });
+        modal.summarize = (files, box) => { this.plugin.renderBatchSendSummary(box, files); };
         modal.open();
     }
 
