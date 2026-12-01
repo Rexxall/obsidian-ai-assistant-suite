@@ -1,7 +1,7 @@
-import { Notice, PluginSettingTab, SettingPage, Setting, setIcon } from 'obsidian';
+import { Notice, Platform, PluginSettingTab, SettingPage, Setting, setIcon } from 'obsidian';
 import type { App, SettingDefinitionItem } from 'obsidian';
 import { renderAiSettings } from './vendor/rex-ai-kit/settingsUI';
-import { DEFAULT_SETTINGS, aiLang, confirmAction, defaultModelOf, providerLabel, providerOf, slotOf, tr } from './shared';
+import { DEFAULT_SETTINGS, aiLang, confirmAction, defaultModelOf, isLoopbackUrl, providerLabel, providerOf, slotOf, tr } from './shared';
 import { PromptEditModal } from './modals';
 import { at } from './vendor/rex-ai-kit/json';
 import type AiAssistantSuite from './main';
@@ -259,6 +259,13 @@ export class AiAssistantSettingTab extends PluginSettingTab {
             },
         });
         const provider = providerOf(activeConfig);
+        // 手机上的 localhost 是手机自己，连不到电脑上的 Ollama / LM Studio
+        if (Platform.isMobile && provider.group === 'local' && !provider.localAgent && isLoopbackUrl(provider.baseUrl)) {
+            containerEl.createEl('p', { cls: 'setting-item-description', text: tr(
+                '在手机上，localhost 指的是这部手机，不是你的电脑。要用电脑上的模型，在地址里填电脑在局域网里的地址（例如 http://192.168.1.20:11434），并让模型服务允许局域网访问。',
+                'On a phone, localhost is the phone itself, not your computer. To use a model on your computer, enter the computer\'s address on your network (for example http://192.168.1.20:11434) and let the model server accept connections from it.'
+            ) });
+        }
 
         new Setting(containerEl)
             .setName(tr('辅助模型', 'Helper model'))

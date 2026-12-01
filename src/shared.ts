@@ -59,6 +59,19 @@ export const aiLang = (): 'zh' | 'en' => isChineseInterface() ? 'zh' : 'en';
 export const hostOf = (url: string | null | undefined): string => /^[a-z]+:\/\/([^/?#]+)/i.exec(String(url || '').trim())?.[1].toLowerCase() || '';
 export const slotOf = (config: ApiConfig | null | undefined): AiSlot => config?.ai || { provider: 'deepseek', model: '' };
 export const providerOf = (config: ApiConfig | null | undefined): Provider => resolveProvider(slotOf(config), aiLang());
+// The model really sits on this device: a local server (Ollama, LM Studio) at a loopback address.
+// A local server at another address (a LAN box, a rented GPU) and the Claude Code / Codex programs,
+// which send to their own clouds, do not count.
+export const isLoopbackUrl = (url: string | null | undefined): boolean => {
+    const host = hostOf(url).replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+    return host === 'localhost' || host.endsWith('.localhost') || /^127\.\d+\.\d+\.\d+$/.test(host) || host === '::1' || host === '0.0.0.0';
+};
+export const onThisDevice = (config: ApiConfig | null | undefined): boolean => {
+    const provider = providerOf(config);
+    return provider.group === 'local' && !provider.localAgent && isLoopbackUrl(provider.baseUrl);
+};
+// Where a request goes, for a person deciding whether to send: the host and port, never the path.
+export const destinationHost = (config: ApiConfig | null | undefined): string => hostOf(providerOf(config).baseUrl);
 export const providerLabel = (config: ApiConfig | null | undefined): string => providerOf(config).name;
 export const defaultModelOf = (providerId: string): string => getProvider(providerId)?.picks.find(p => p.scene === 'cheap')?.id || getProvider(providerId)?.picks[0]?.id || '';
 // 新装时先看钥匙串里已经有哪家的密钥（别的插件存过就不用再填）；都没有时用 DeepSeek。笔记是私人内容，不引导去 Gemini 免费档
@@ -604,3 +617,43 @@ export const DEFAULT_SETTINGS: Settings = {
 
 
 };
+
+// Furigana may only add readings. These read the text back without them: <ruby> tags, and the
+// 漢字(かな) form used inside code.
+export function withoutFurigana(text: string): string {
+    return text
+        .replace(/<rp>[^<]*<\/rp>/g, '')
+        .replace(/<ruby>\s*([^<]*?)\s*<rt>[^<]*<\/rt>\s*<\/ruby>/g, '$1')
+        .replace(/([\u3400-\u9fff\uf900-\ufaff々〆ヶ]+)[(（【][\u3041-\u309f\u30a0-\u30ffー・]+[)）】]/g, '$1');
+}
+
+// Models sometimes echo the --- lines the prompt put around the note. When the note itself does
+// not start (or end) with one, they are dropped, or they would turn the body into properties.
+export function dropEchoedRules(original: string, output: string): string {
+    let lines = output.split('\n');
+    if (lines[0]?.trim() === '---' && original.trimStart().split('\n')[0]?.trim() !== '---') lines = lines.slice(1);
+    const lastOriginal = original.trimEnd().split('\n').pop()?.trim();
+    if (lines.length && lines[lines.length - 1].trim() === '---' && lastOriginal !== '---') lines = lines.slice(0, -1);
+    return lines.join('\n').trim();
+}
+
+export function onlyFuriganaAdded(original: string, output: string): boolean {
+    const plain = (text: string) => withoutFurigana(text).replace(/\r\n/g, '\n').replace(/[ \t]+$/gm, '').trim();
+    return plain(original) === plain(output);
+}
+
+// History keeps the action name in the language it was written in. Built-in names are shown in the
+// current language; anything else (a custom action's own name) stays as written.
+const BUILT_IN_ACTIONS: [string, string][] = [
+    ['笔记集中确认', 'Note review'], ['AI 变更', 'AI change'], ['重命名+元数据', 'Rename + properties'],
+    ['更新元数据', 'Update properties'], ['移动文件', 'Move file'], ['自定义动作', 'Custom action'],
+    ['日文假名标注', 'Furigana'], ['整理', 'Tidy'],
+];
+export function historyActionLabel(action: string | null | undefined): string {
+    const text = String(action || '');
+    const pair = BUILT_IN_ACTIONS.find(([zh, en]) => text === zh || text === en);
+    if (pair) return tr(pair[0], pair[1]);
+    const tags = /^(?:添加(\d+)个标签|Add (\d+) tags)$/.exec(text);
+    if (tags) { const n = tags[1] || tags[2]; return tr(`添加${n}个标签`, `Add ${n} tags`); }
+    return text || tr('整理', 'Tidy');
+}

@@ -5,7 +5,7 @@ import type { AiSlot, HttpRequest, ModelCacheData } from './vendor/rex-ai-kit/in
 import { at, list, num, str } from './vendor/rex-ai-kit/json';
 import { AiClient, ModelCache, getProvider, migrateKey, nodeCliRunner, requestUrlTransport } from './vendor/rex-ai-kit/index';
 import * as mergeDraft from './merge-draft';
-import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAULT_SETTINGS, FIRST_RUN_ORDER, GlassModal, PLUGIN_SECRET_PREFIX, PROMPT_DEFAULTS, REDACTED_API_KEY, SETTINGS_KINDS, aiLang, classifyApiError, connectionChecks, defaultModelOf, describeApiProblem, hostOf, isChineseInterface, providerLabel, providerOf, readLegacyKey, sharedSecretNameFor, slotFromLegacyConfig, slotOf, tr } from './shared';
+import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAULT_SETTINGS, FIRST_RUN_ORDER, GlassModal, PLUGIN_SECRET_PREFIX, PROMPT_DEFAULTS, REDACTED_API_KEY, SETTINGS_KINDS, aiLang, classifyApiError, connectionChecks, defaultModelOf, describeApiProblem, hostOf, dropEchoedRules, withoutFurigana, isChineseInterface, destinationHost, onlyFuriganaAdded, onThisDevice, providerLabel, providerOf, readLegacyKey, sharedSecretNameFor, slotFromLegacyConfig, slotOf, tr } from './shared';
 import { AssistantNotePreview, AssistantView } from './views';
 import { BatchFileSelectionModal, MERGE_BLOCKERS, MergeDraftModal, MergeNotePicker, mergeLabels } from './modals';
 import type { PromptSettingKey } from './modals';
@@ -115,6 +115,7 @@ interface BatchDestination {
 
 class AiAssistantSuite extends Plugin {
     static mergeDraft = mergeDraft;
+    static furigana = { withoutFurigana, dropEchoedRules, onlyFuriganaAdded };
     view: AssistantView | null = null;
 
     debounceTimers = new Map<string, number>(); // 添加防抖定时器
@@ -516,7 +517,8 @@ class AiAssistantSuite extends Plugin {
         this.addCommand({
             id: 'merge-two-notes',
             name: tr('把当前笔记和另一篇生成合并草稿', 'Merge the current note with another into a draft'),
-            callback: () => this.startMergeDraft()
+            // 有打开的笔记就用它当第一篇，只问另一篇；没有时两篇都问
+            callback: () => this.startMergeDraft(this.app.workspace.getActiveFile())
         });
 
         this.addCommand({
@@ -800,7 +802,7 @@ class AiAssistantSuite extends Plugin {
     mergeDraftScope(a?: TFile, b?: TFile): { config: ApiConfig | null; label: string; local: boolean } {
         const config = this.fallbackChain()[0] || this.getActiveApiConfig();
         const provider = config ? providerOf(config) : null;
-        return { config, label: config ? `${this.configLabel(config)} · ${slotOf(config).model || defaultModelOf(provider!.id)}` : '', local: !!provider && provider.group === 'local' && !provider.localAgent };
+        return { config, label: config ? `${this.configLabel(config)} · ${slotOf(config).model || defaultModelOf(provider!.id)}` : '', local: !!config && onThisDevice(config) };
     }
 
     // 不能合并的原因，点名是哪一篇；能合并时返回 null。只读两篇，不联网
@@ -1097,11 +1099,14 @@ class AiAssistantSuite extends Plugin {
         const notes = (files || []).length;
         const bytes = (files || []).reduce((sum, file) => sum + (file?.stat?.size || 0), 0);
         const configs = this.fallbackChain();
-        const destinations = configs.map(config => ({
-            name: this.configLabel(config),
-            // 本机的 Claude Code、Codex 也在“本机”分组，但它们会把内容发给各自的云服务
-            local: providerOf(config).group === 'local' && !providerOf(config).localAgent
-        }));
+        const destinations = configs.map(config => {
+            // 本机的 Claude Code、Codex 也在“本机”分组，但它们会把内容发给各自的云服务；
+            // 本地服务填了别的主机（局域网、租的显卡）也不算留在这台电脑
+            const local = onThisDevice(config);
+            const host = destinationHost(config);
+            const remoteLocal = !local && providerOf(config).group === 'local' && !!host;
+            return { name: remoteLocal ? `${this.configLabel(config)} (${host})` : this.configLabel(config), local };
+        });
         const size = bytes >= 1024 * 1024
             ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
             : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -1670,20 +1675,8 @@ class AiAssistantSuite extends Plugin {
             selectedFiles = await this.showFileSelectionModal(files);
         }
 
-        if (!selectedFiles || selectedFiles.length === 0) {
-            await this.activateView();
-            this.view!.addTask({
-                id: Date.now().toString(),
-                type: 'batch-process',
-                title: tr('批量处理', 'Batch processing'),
-                status: 'displaying',
-                content: {
-                    message: tr('未选择任何文件', 'No files selected'),
-                    type: 'error'
-                }
-            });
-            return;
-        }
+        // 取消或什么都没选：回到原处，不留结果卡
+        if (!selectedFiles || selectedFiles.length === 0) return;
 
         const send = this.describeBatchSend(selectedFiles);
         const firstDestination = send.destinations[0];
@@ -1746,7 +1739,8 @@ class AiAssistantSuite extends Plugin {
 
                 // 运行一键处理
                 const beforeIds=new Set(this.view!.tasks.map(t=>t.id));
-                await this.runOneClickSmartProcess(file);
+                // 中断也在这篇的步骤之间生效：已发出的那一步等它回来，后面的步骤不再发
+                await this.runOneClickSmartProcess(file, null, () => this.batchProcessInterrupted);
                 const failed=this.view!.tasks.some(t=>!beforeIds.has(t.id)&&t.type==='error'&&t.content?.file===file);
                 if(failed)errorCount++;else processedCount++;
 
@@ -1811,7 +1805,9 @@ class AiAssistantSuite extends Plugin {
     // 显示文件选择模态框
     async showFileSelectionModal(files: TFile[]): Promise<TFile[] | null> {
         return new Promise<TFile[] | null>((resolve) => {
-            new BatchFileSelectionModal(this.app, files, resolve).open();
+            const modal = new BatchFileSelectionModal(this.app, files, resolve);
+            modal.summarize = (chosen, box) => this.renderBatchSendSummary(box, chosen);
+            modal.open();
         });
     }
 
@@ -2042,6 +2038,14 @@ class AiAssistantSuite extends Plugin {
 
             // 修正 inline code 中错误的 ruby：强制改成 括号假名 形式
             cleanedContent = this.convertRubyInInlineCode(cleanedContent);
+            cleanedContent = dropEchoedRules(contentToProcess, cleanedContent);
+            // 注音只能加读音：去掉读音后必须还是原文，否则不给建议，原文不动
+            if (!onlyFuriganaAdded(contentToProcess, cleanedContent)) {
+                throw Object.assign(new Error(tr(
+                    '模型除了加注音还改了别的文字，这次没有给出建议，笔记没动。可以再生成一次。',
+                    'The model changed more than the readings, so no suggestion was made and the note is untouched. Generate again.'
+                )), { kind: 'furigana-changed-text' });
+            }
 
             let proposedContent;
             if (isSelection && activeEditor) {
@@ -3361,6 +3365,14 @@ ${content}`)
         };
     }
 
+    // 结果卡上的“输入”写实际发出去的范围：模板用了 {{content}} 就是整篇，即使选中了一段
+    customActionInput(template: string | null | undefined, context: ActionContext): string {
+        const usesContent = !String(template || '').trim() || String(template).includes('{{content}}');
+        if (!usesContent) return context.selection || context.content;
+        if (!context.selection) return context.content;
+        return tr(`整篇笔记都发了（模板用了 {{content}}），选中的是：\n${context.selection}`, `The whole note was sent (the template uses {{content}}). Selected:\n${context.selection}`);
+    }
+
     renderCustomPrompt(template: string | null | undefined, context: ActionContext): string {
         const replacements = {
             content: context.content || '',
@@ -3498,7 +3510,7 @@ ${content}`)
                 content: {
                     file: context.file,
                     result,
-                    originalContent: (context.selection || context.content).substring(0, 500)
+                    originalContent: this.customActionInput(action.prompt, context).substring(0, 500)
                 }
             });
             this.addToHistory(context.file.basename, context.file.path, action.name || tr('自定义动作', 'Custom action'), this.generateFileId(context.file));

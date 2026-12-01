@@ -44,6 +44,11 @@ test('the batch note only promises "stays on this computer" when every destinati
  const mixed=lines([local,{...cloud,allowFallback:true}]);
  assert.doesNotMatch(mixed,/不离开这台电脑/);assert.match(mixed,/主服务失败时，笔记可能发给 「Cloud」/);
  assert.doesNotMatch(lines([cloud]),/不离开/);
+ // A local server at another address is not "this computer", and the note names its host.
+ const lan={id:'n',name:'LAN',ai:{provider:'lmstudio',model:'m',baseUrl:'http://192.0.2.1:11434/v1'}};
+ const remote=lines([lan]);
+ assert.doesNotMatch(remote,/不离开/);assert.match(remote,/192\.0\.2\.1:11434/);
+ assert.match(lines([{...local,ai:{...local.ai,baseUrl:'http://127.0.0.1:11434'}}]),/不离开这台电脑/);
 });
 test('data from before backup permission is asked once and keeps the chosen behaviour',async()=>{
  const p=fixture();p.saveSettings=async()=>{};

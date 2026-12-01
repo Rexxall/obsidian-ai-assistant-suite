@@ -159,6 +159,9 @@ export class BatchFileSelectionModal extends GlassModal {
     onChoose: (files: TFile[] | null) => void;
     selectedFiles: TFile[];
 
+    // 发送前说明（几篇、多大、发给谁），随勾选变化；和文件夹批量用同一份
+    summarize: ((files: TFile[], box: HTMLElement) => void) | null = null;
+
     constructor(app: App, files: TFile[], onChoose: (files: TFile[] | null) => void) {
         super(app);
         this.files = files;
@@ -210,11 +213,21 @@ export class BatchFileSelectionModal extends GlassModal {
             fileName.addClass('ai-assistant-u-file-name');
         });
 
+        const summary = contentEl.createDiv();
         // 确认按钮
         const confirmContainer = contentEl.createDiv();
         confirmContainer.addClass('ai-assistant-u-confirm-row');
 
         const confirmBtn = confirmContainer.createEl('button', { text: tr('开始批量处理', 'Start batch'), cls: 'mod-cta' });
+        const refresh = () => {
+            confirmBtn.disabled = this.selectedFiles.length === 0;
+            summary.empty();
+            if (this.selectedFiles.length) this.summarize?.(this.selectedFiles, summary);
+        };
+        contentEl.addEventListener('change', refresh);
+        selectAllBtn.addEventListener('click', refresh);
+        deselectAllBtn.addEventListener('click', refresh);
+        refresh();
         confirmBtn.onclick = () => {
             this.close();
             this.onChoose(this.selectedFiles);
@@ -327,9 +340,12 @@ export class MergeDraftModal extends GlassModal {
         if (!scope.config || !this.plugin.isConfigUsable(scope.config)) {
             facts.createDiv({ text: tr('还没有能用的模型连接。', 'No model connection is ready yet.'), cls: 'ai-merge-warn' });
         } else {
-            this.sendLine = facts.createDiv({ text: scope.local
-                ? tr(`两篇全文（约 ${Math.max(1, Math.round(size / 1024))} KB）只发给本机的「${scope.label}」。`, `Both notes in full (about ${Math.max(1, Math.round(size / 1024))} KB) go only to "${scope.label}" on this computer.`)
-                : tr(`两篇全文（约 ${Math.max(1, Math.round(size / 1024))} KB）会发给「${scope.label}」。`, `Both notes in full (about ${Math.max(1, Math.round(size / 1024))} KB) will be sent to "${scope.label}".`) });
+            // 和批量处理用同一份去向：主服务、获准的备用，以及它们是否真在这台电脑上
+            const kb = Math.max(1, Math.round(size / 1024));
+            const { destinations } = this.plugin.describeBatchSend([this.a, this.b]);
+            this.sendLine = facts.createDiv();
+            this.sendLine.createDiv({ text: tr(`两篇全文（约 ${kb} KB），模型「${scope.label}」：`, `Both notes in full (about ${kb} KB), model "${scope.label}":`) });
+            for (const line of this.plugin.batchSendLines(destinations)) this.sendLine.createDiv({ text: line });
         }
         let path = '';
         try { path = this.plugin.mergeDraftPath(this.a, this.b); } catch { /* 名字冲突在生成时再报 */ }
