@@ -42,6 +42,8 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 	let status: { kind: KeyStatus | 'idle' | 'busy'; detail?: string } = { kind: 'idle' };
 	let balanceText: string | null = null;
 	let modelError: string | null = null;
+	// Chosen "Type a model name…": stays open even when the current model is in the list.
+	let manualMode = false;
 
 	const save = async () => {
 		await o.onChange({ ...slot });
@@ -63,6 +65,7 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 				aborter = new AbortController();
 				const np = resolveProvider({ provider: id });
 				slot = { provider: id, model: defaultModel(np, scene, o.client.cache.get(np)), grantExpiry: undefined };
+				manualMode = false;
 				status = { kind: 'idle' };
 				balanceText = null;
 				modelError = null;
@@ -136,7 +139,7 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 		const rows = pickerRows(p, cached, scene);
 		let manualInput: TextComponent | null = null;
 		const known = rows.some((r) => r.id === slot.model);
-		const showManual = !!slot.model && !known;
+		const showManual = manualMode || (!!slot.model && !known);
 		modelRow.addDropdown((d) => {
 			const sel = d.selectEl;
 			const picks = rows.filter((r) => r.pick);
@@ -151,14 +154,21 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 				for (const r of rest) g.createEl('option', { value: r.id, text: r.id });
 			}
 			sel.createEl('option', { value: MANUAL, text: s.manual });
-			d.setValue(showManual ? MANUAL : slot.model || picks[0]?.id || rest[0]?.id || MANUAL);
+			const shown = showManual ? MANUAL : slot.model || picks[0]?.id || rest[0]?.id || MANUAL;
+			d.setValue(shown);
+			// No model saved yet but the list shows one: save what is shown, so Test and requests use it.
+			if (!slot.model && shown !== MANUAL) {
+				slot.model = shown;
+				void save();
+			}
 			d.onChange(async (v) => {
 				if (v === MANUAL) {
-					manualInput?.inputEl.focus();
+					manualMode = true;
 					draw();
 					manualInput?.inputEl.focus();
 					return;
 				}
+				manualMode = false;
 				slot.model = v;
 				await save();
 			});
