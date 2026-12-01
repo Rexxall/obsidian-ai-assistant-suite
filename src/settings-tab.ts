@@ -110,6 +110,18 @@ export class AiAssistantSettingTab extends PluginSettingTab {
         this.groupEndObserver = watchSettingGroupEnds(containerEl);
     }
 
+    // The per-device choice and, when that configuration is switched off or cannot answer, what is used instead.
+    private devicePreferenceNote(): string {
+        const base = tr('只在这台设备上生效，不随库同步。备用仍按下面的勾选。', 'Applies only on this device and does not sync. Backups still follow their ticks below.');
+        const chosen = this.plugin.settings.apiConfigs.find(c => c.id === this.plugin.deviceMainConfigId());
+        const first = this.plugin.fallbackChain()[0];
+        if (!chosen || first?.id === chosen.id) return base;
+        const name = this.plugin.configLabel(chosen);
+        return first
+            ? tr(`${base}「${name}」现在用不了，先用「${this.plugin.configLabel(first)}」。`, `${base} "${name}" cannot be used now, so "${this.plugin.configLabel(first)}" goes first.`)
+            : tr(`${base}「${name}」现在用不了，也没有别的可用配置。`, `${base} "${name}" cannot be used now, and no other configuration is ready.`);
+    }
+
     renderSettingsBody(containerEl: HTMLElement) {
         // 上一次画的 AI 设置组：取消它还在跑的检查
         this.aiUi?.destroy();
@@ -131,7 +143,7 @@ export class AiAssistantSettingTab extends PluginSettingTab {
         if (apiConfigs.length > 1) {
             new Setting(containerEl)
                 .setName(tr('这台设备先用', 'On this device, use first'))
-                .setDesc(tr('只在这台设备上生效，不随库同步。备用仍按下面的勾选。', 'Applies only on this device and does not sync. Backups still follow their ticks below.'))
+                .setDesc(this.devicePreferenceNote())
                 .addDropdown(dropdown => {
                     dropdown.addOption('', tr('按列表顺序', 'The list order'));
                     for (const config of apiConfigs) dropdown.addOption(config.id, this.plugin.configLabel(config));
@@ -238,7 +250,7 @@ export class AiAssistantSettingTab extends PluginSettingTab {
 
         new Setting(containerEl)
             .setName(tr('允许用作备用', 'Allow as backup'))
-            .setDesc(tr('主服务失败时可以改用它。不勾就不会把笔记发给它；没有备用时，失败就停下。', 'Used if the main service fails. Untick it and notes are never sent to it; with no backups, a failure stops.'))
+            .setDesc(tr('主服务失败时，只有勾了这项才会改发给它；没有备用时，失败就停下。', 'When the main service fails, notes go to this one only if this is ticked; with no backups, a failure stops.'))
             .addToggle(toggle => toggle
                 .setValue(activeConfig.allowFallback === true)
                 .onChange(async (value) => {

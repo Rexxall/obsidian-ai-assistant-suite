@@ -44,6 +44,10 @@ test('this device can put its own configuration first, and backups still need th
  assert.equal(p.fallbackChain().map(c=>c.id).join(),'b');
  a.allowFallback=true;
  assert.equal(p.fallbackChain().map(c=>c.id).join(),'b,a');
+ // The one that answered last does not jump ahead of this device's choice.
+ p.lastWorkingConfigId='a';
+ assert.equal(p.fallbackChain().map(c=>c.id).join(),'b,a');
+ p.lastWorkingConfigId=null;
  p.app.loadLocalStorage=()=> 'gone';
  assert.equal(p.fallbackChain().map(c=>c.id).join(),'a');
 });

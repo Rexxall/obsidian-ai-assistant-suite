@@ -292,6 +292,11 @@ class AiAssistantSuite extends Plugin {
     orderConfigsForFallback(candidates: ApiConfig[]): ApiConfig[] {
         const index = candidates.findIndex(c => c.id === this.lastWorkingConfigId);
         if (index <= 0) return candidates;
+        // A configuration this device chose to use first stays first; only the backups reorder.
+        if (candidates[0].id === this.deviceMainConfigId()) {
+            const [first, ...rest] = candidates;
+            return [first, ...this.orderConfigsForFallback(rest)];
+        }
         // 主服务在这台设备上时，一次失败不能让云端备用从此排到前面：每篇仍先试本机
         if (loopbackEndpoint(candidates[0]) && !loopbackEndpoint(candidates[index])) return candidates;
         return [candidates[index], ...candidates.slice(0, index), ...candidates.slice(index + 1)];
@@ -827,7 +832,8 @@ class AiAssistantSuite extends Plugin {
     }
 
     mergeDraftScope(a?: TFile, b?: TFile): { config: ApiConfig | null; label: string; local: boolean } {
-        const config = this.fallbackChain()[0] || this.getActiveApiConfig();
+        // Only a configuration that would really answer; with none usable, the dialog says so.
+        const config = this.fallbackChain()[0] || null;
         const provider = config ? providerOf(config) : null;
         return { config, label: config ? `${this.configLabel(config)} · ${slotOf(config).model || defaultModelOf(provider!.id)}` : '', local: !!config && onThisDevice(config) };
     }
