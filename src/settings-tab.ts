@@ -127,6 +127,22 @@ export class AiAssistantSettingTab extends PluginSettingTab {
             activeConfig = apiConfigs[0];
         }
 
+        // Each device can start with a different configuration (a phone cannot use the Mac's local model).
+        if (apiConfigs.length > 1) {
+            new Setting(containerEl)
+                .setName(tr('这台设备先用', 'On this device, use first'))
+                .setDesc(tr('只在这台设备上生效，不随库同步。备用仍按下面的勾选。', 'Applies only on this device and does not sync. Backups still follow their ticks below.'))
+                .addDropdown(dropdown => {
+                    dropdown.addOption('', tr('按列表顺序', 'The list order'));
+                    for (const config of apiConfigs) dropdown.addOption(config.id, this.plugin.configLabel(config));
+                    dropdown.setValue(apiConfigs.some(c => c.id === this.plugin.deviceMainConfigId()) ? this.plugin.deviceMainConfigId() : '');
+                    dropdown.onChange((value) => {
+                        this.plugin.setDeviceMainConfigId(value);
+                        this.plugin.refreshAssistantViews();
+                    });
+                });
+        }
+
         const topContainer = containerEl.createDiv({ cls: "api-config-header" });
         topContainer.addClass('ai-assistant-u-top-row');
         

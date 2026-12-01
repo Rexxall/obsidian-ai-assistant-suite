@@ -243,8 +243,21 @@ class AiAssistantSuite extends Plugin {
     fallbackChain(configs: ApiConfig[] = this.settings.apiConfigs || []): ApiConfig[] {
         const usable = configs.filter(c => c.enabled !== false && this.isConfigUsable(c));
         if (!usable.length) return [];
-        const [primary, ...rest] = usable;
+        // This device can put its own choice first (a phone cannot reach the Mac's local model);
+        // the choice is kept on the device, not in the synced settings. Backups still need their tick.
+        const deviceFirst = usable.find(c => c.id === this.deviceMainConfigId());
+        const [primary, ...rest] = deviceFirst ? [deviceFirst, ...usable.filter(c => c !== deviceFirst)] : usable;
         return this.orderConfigsForFallback([primary, ...rest.filter(c => c.allowFallback === true)]);
+    }
+
+    /** The configuration this device puts first, or '' to follow the list order. Not synced. */
+    deviceMainConfigId(): string {
+        const value: unknown = this.app?.loadLocalStorage?.('ai-assistant-suite-device-main');
+        return typeof value === 'string' ? value : '';
+    }
+
+    setDeviceMainConfigId(id: string): void {
+        this.app.saveLocalStorage('ai-assistant-suite-device-main', id || null);
     }
 
     // 1.6 以前，主服务失败会自动改发给其他配置；之后要本人允许。旧数据里谁都没选过，第一次加载时问一次

@@ -36,6 +36,17 @@ test('a cloud backup that answered once does not go ahead of a model on this com
  // Between two cloud services the one that answered last still goes first.
  assert.equal(p.orderConfigsForFallback([{...cloud,id:'x'},cloud]).map(c=>c.id).join(),'c,x');
 });
+test('this device can put its own configuration first, and backups still need their tick',()=>{
+ const p=fixture();
+ const a={id:'a',name:'A',ai:{provider:'openai',model:'m'},apiKeySecret:'k1',enabled:true},b={id:'b',name:'B',ai:{provider:'openai',model:'m'},apiKeySecret:'k2',enabled:true};
+ p.settings.apiConfigs=[a,b];p.lastWorkingConfigId=null;
+ p.app.loadLocalStorage=()=> 'b';
+ assert.equal(p.fallbackChain().map(c=>c.id).join(),'b');
+ a.allowFallback=true;
+ assert.equal(p.fallbackChain().map(c=>c.id).join(),'b,a');
+ p.app.loadLocalStorage=()=> 'gone';
+ assert.equal(p.fallbackChain().map(c=>c.id).join(),'a');
+});
 test('without the backup tick a failure stops and nothing is sent elsewhere',async()=>{
  const p=fixture();p.settings.apiConfigs[1].allowFallback=false;const tried=[];
  p._callSingleConfig=async(prompt,model,json,config)=>{tried.push(config.id);throw new Error('HTTP 503');};
