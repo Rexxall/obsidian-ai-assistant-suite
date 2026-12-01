@@ -1,5 +1,5 @@
 // Generated from rex-ai-kit 0.1.0. Do not edit here.
-import { type App, DropdownComponent, SecretComponent, Setting, TextComponent } from 'obsidian';
+import { type App, DropdownComponent, SecretComponent, Setting } from 'obsidian';
 import { PROVIDERS, getProvider, providerName, resolveProvider } from './catalog';
 import type { AiClient } from './client';
 import { STRINGS, ago, type Lang, type Strings } from './i18n';
@@ -137,7 +137,6 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 		if (modelError) modelRow.descEl.createDiv({ cls: 'rak-keyline' }).createSpan({ cls: 'rak-status is-invalid', text: s.modelError(modelError) });
 		const cached = o.client.cache.get(p);
 		const rows = pickerRows(p, cached, scene);
-		let manualInput: TextComponent | null = null;
 		const known = rows.some((r) => r.id === slot.model);
 		const showManual = manualMode || (!!slot.model && !known);
 		modelRow.addDropdown((d) => {
@@ -165,17 +164,20 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 				if (v === MANUAL) {
 					manualMode = true;
 					draw();
-					manualInput?.inputEl.focus();
+					// draw() made a new text box; focus that one.
+					root.querySelector<HTMLInputElement>('input.rak-manual')?.focus();
 					return;
 				}
+				const wasManual = manualMode;
 				manualMode = false;
 				slot.model = v;
 				await save();
+				// Leaving manual entry: the old text box must go, or typing in it would change the model again.
+				if (wasManual) draw();
 			});
 		});
 		if (showManual || rows.length === 0) {
 			modelRow.addText((t) => {
-				manualInput = t;
 				t.setPlaceholder(s.manualPh).setValue(slot.model ?? '');
 				t.inputEl.addClass('rak-manual');
 				t.onChange(async (v) => {
