@@ -25,6 +25,14 @@ test('keeps the user order when nothing has answered yet',()=>{
  assert.deepEqual(p.orderConfigsForFallback(p.settings.apiConfigs).map(c=>c.id),['a','b']);
 });
 
+test('a cloud backup that answered once does not go ahead of a model on this computer',()=>{
+ const p=fixture();
+ const local={id:'l',name:'Local',ai:{provider:'ollama',model:'m'}},cloud={id:'c',name:'Cloud',ai:{provider:'openai',model:'m'},allowFallback:true};
+ p.lastWorkingConfigId='c';
+ assert.equal(p.orderConfigsForFallback([local,cloud]).map(c=>c.id).join(),'l,c');
+ // Between two cloud services the one that answered last still goes first.
+ assert.equal(p.orderConfigsForFallback([{...cloud,id:'x'},cloud]).map(c=>c.id).join(),'c,x');
+});
 test('without the backup tick a failure stops and nothing is sent elsewhere',async()=>{
  const p=fixture();p.settings.apiConfigs[1].allowFallback=false;const tried=[];
  p._callSingleConfig=async(prompt,model,json,config)=>{tried.push(config.id);throw new Error('HTTP 503');};

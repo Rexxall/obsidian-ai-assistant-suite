@@ -269,7 +269,7 @@ export class AiAssistantSettingTab extends PluginSettingTab {
 
         new Setting(containerEl)
             .setName(tr('辅助模型', 'Helper model'))
-            .setDesc(tr('翻译标签这类轻活用它；留空就用主模型。', 'Used for light jobs such as translating tags. Leave empty to use the main model.'))
+            .setDesc(tr('翻译标签、快捷动作和自定义动作用它；留空就用主模型。', 'Used for translating tags, quick actions and custom actions. Leave empty to use the main model.'))
             .addText(text => text
                 .setPlaceholder(slotOf(activeConfig).model || defaultModelOf(provider.id))
                 .setValue(activeConfig.auxiliaryModelName || '')

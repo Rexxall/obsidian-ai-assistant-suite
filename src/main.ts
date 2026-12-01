@@ -276,6 +276,8 @@ class AiAssistantSuite extends Plugin {
     orderConfigsForFallback(candidates: ApiConfig[]): ApiConfig[] {
         const index = candidates.findIndex(c => c.id === this.lastWorkingConfigId);
         if (index <= 0) return candidates;
+        // 主服务在这台设备上时，一次失败不能让云端备用从此排到前面：每篇仍先试本机
+        if (onThisDevice(candidates[0]) && !onThisDevice(candidates[index])) return candidates;
         return [candidates[index], ...candidates.slice(0, index), ...candidates.slice(index + 1)];
     }
 
@@ -351,6 +353,9 @@ class AiAssistantSuite extends Plugin {
         if (Array.isArray(clone.rollbackRedoHistory)) {
             clone.rollbackRedoHistory = [];
         }
+        // 处理记录和合并草稿记着笔记名和路径，分享设置时不带出去
+        if (Array.isArray(clone.processingHistory)) clone.processingHistory = [];
+        if (Array.isArray(clone.mergeDrafts)) clone.mergeDrafts = [];
         return clone;
     }
 
@@ -1888,7 +1893,7 @@ class AiAssistantSuite extends Plugin {
             const notebookFm: NoteFrontmatter = app.metadataCache.getFileCache(currentFile)?.frontmatter || {};
             const prompt = this.getStructurizerPrompt(contentToProcess, isSelection ? {} : notebookFm);
 
-            const newContent = await this.makeApiRequest(prompt, null, false, null, {
+            const rawContent = await this.makeApiRequest(prompt, null, false, null, {
                 label: tr('结构优化', 'Tidy structure'),
                 stream: true,
                 onStream: (_delta, accumulated) => {
@@ -1898,6 +1903,8 @@ class AiAssistantSuite extends Plugin {
                     });
                 }
             });
+            // 模型有时把提示里包住正文的 --- 原样回显；原文没有的就去掉，不然正文会被当成属性
+            const newContent = dropEchoedRules(contentToProcess, rawContent);
 
             let proposedContent;
             const notebook = !isSelection && this.notebookMarks() ? this.cleanNotebookMarks(newContent, contentToProcess, notebookFm) : null;
