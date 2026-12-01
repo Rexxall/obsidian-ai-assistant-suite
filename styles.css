@@ -2886,8 +2886,10 @@
 .mist-sidebar .mist-row-body .mist-body-note { padding: 8px 11px; }
 .mist-sidebar .mist-rows button.mist-link.mist-row-skip { align-self: flex-start; background: transparent; box-shadow: none; color: var(--mist-mute); font-size: 12px; }
 .mist-sidebar .mist-caption.is-warn { color: var(--mist-clay); }
-.mist-sidebar .mist-foot.is-sticky { position: sticky; bottom: 0; z-index: 1; margin-inline: calc(-1 * var(--ap-s4, 18px)); padding: 14px var(--ap-s4, 18px) 40px;
-  background: linear-gradient(to bottom, transparent, var(--mist-side) 28%); }
+.mist-sidebar .mist-foot.is-sticky { position: sticky; bottom: 0; z-index: 1; margin-inline: calc(-1 * var(--ap-s4, 18px)); padding: 14px var(--ap-s4, 18px) calc(40px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, transparent, var(--mist-side) 28%); pointer-events: none; }
+/* The faded top of the bar sits over the last rows: taps there reach the row, only the bar's own controls take them. */
+.mist-sidebar .mist-foot.is-sticky > * { pointer-events: auto; }
 .mist-sidebar .mist-rows :is(button, select, textarea, input):focus-visible { outline: 2px solid var(--mist-sage); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .mist-sidebar .mist-rows .mist-row-line > button.mist-row-apply:active:not(:disabled), .mist-sidebar .mist-foot.is-sticky .mist-primary:active:not(:disabled) { transform: none; } }
 .mist-sidebar .mist-row:not(.is-applied) .mist-tick { box-shadow: none; }
