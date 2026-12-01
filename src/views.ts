@@ -53,17 +53,49 @@ function noteAt(app: App, path: string): TFile | null {
     return app.vault.getAbstractFileByPath(path) as TFile | null;
 }
 
+/** Top-level properties that differ between two texts that start with a properties block. */
+function propertyChanges(before: string, after: string): Array<{ key: string; before?: string; after?: string }> {
+    const read = (text: string): Map<string, string> | null => {
+        const block = /^---\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)(?:\r?\n|$)/.exec(text)?.[1];
+        if (block === undefined) return null;
+        const map = new Map<string, string>();
+        let key = '';
+        for (const line of block.split(/\r?\n/)) {
+            const top = /^([^\s:#][^:]*):\s?(.*)$/.exec(line);
+            if (top) { key = top[1].trim(); map.set(key, top[2].trim()); }
+            else if (key) map.set(key, `${map.get(key)} ${line.trim()}`.trim());
+        }
+        return map;
+    };
+    const a = read(before), b = read(after);
+    if (!a && !b) return [];
+    const keys = [...new Set([...(a?.keys() || []), ...(b?.keys() || [])])];
+    return keys.filter(k => a?.get(k) !== b?.get(k)).map(k => ({ key: k, before: a?.get(k), after: b?.get(k) }));
+}
+
+/** The header and separator rows of the table a change sits in, when the change is only table rows. */
+function tableHeaderAbove(lines: string[], start: number, changed: string): string {
+    if (!changed.trim() || changed.split(/\r?\n/).filter(l => l.trim()).some(l => !l.trim().startsWith('|'))) return '';
+    let top = start;
+    while (top > 0 && lines[top - 1].trim().startsWith('|')) top--;
+    const first = lines[top], second = lines[top + 1];
+    if (top === start || !first || !second || !/^\s*\|?\s*:?-{3,}/.test(second)) return '';
+    return first + second;
+}
+
 export class AssistantNotePreview extends ItemView {
     declare plugin: AiAssistantSuite;
     constructor(leaf: WorkspaceLeaf,plugin: AiAssistantSuite){super(leaf);this.plugin=plugin;}
     getViewType(){return 'ai-assistant-note-preview';}
-    getDisplayText(){return tr('笔记整文预览', 'Whole-note preview');}
+    getDisplayText(){return tr('整理前后对比', 'Before and after');}
     getIcon(){return 'file-check';}
     async onOpen(){this.contentEl.createEl('p',{text:tr('在笔记助手中选择正文建议。', 'Choose a text suggestion in the note assistant.')});}
     private task: Task | null = null;
     private mode: 'changes' | 'whole' = 'changes';
 
     async showTask(task: Task){
+        // A new note starts change by change; switching modes is remembered only for the same note.
+        if (task !== this.task) this.mode = 'changes';
         this.task = task;
         await this.paint();
     }
@@ -76,11 +108,13 @@ export class AssistantNotePreview extends ItemView {
         const c = task.content;
         const hunks = c.reviewHunks ||= this.plugin.buildReviewHunks(c.originalContent!, c.proposedContent!);
         if (!Array.isArray(c.reviewSelected)) c.reviewSelected = hunks.map(h => h.id);
-        const selected = c.reviewSelected;
-        const locked = !!c.applied || !!c.applying;
+        // Written (from the sidebar or the task card): show what was written, and stop changing it here.
+        const written = c.reviewWritten || (c.applied ? c.reviewSelected : undefined);
+        const selected = written || c.reviewSelected;
+        const locked = !!written || !!c.applied || !!c.applying;
 
         const head = this.contentEl.createDiv({ cls: 'sn-compare-head' });
-        head.createEl('p', { text: tr('整理前后对比 · 原笔记尚未修改', 'Before and after · the note is not changed yet'), cls: 'sn-muted' });
+        head.createEl('p', { text: locked ? tr('整理前后对比 · 已写入笔记，要改请先在侧栏撤销', 'Before and after · written to the note; undo in the sidebar to change it') : tr('整理前后对比 · 原笔记尚未修改', 'Before and after · the note is not changed yet'), cls: 'sn-muted' });
         head.createEl('h2', { text: task.content.file!.basename });
         const bar = head.createDiv({ cls: 'sn-compare-bar' });
         const tabs = bar.createDiv({ cls: 'sn-compare-tabs', attr: { role: 'tablist' } });
@@ -138,10 +172,30 @@ export class AssistantNotePreview extends ItemView {
             const toggle = top.createEl('button', { cls: `sn-compare-toggle ${used ? 'is-on' : ''}`, text: used ? tr('采用', 'Using') : tr('不用', 'Not using'), attr: { 'aria-pressed': String(used), 'aria-label': used ? tr('不用这处修改', 'Do not use this change') : tr('采用这处修改', 'Use this change') } });
             toggle.disabled = locked;
             toggle.onclick = () => choose(used ? selected.filter(id => id !== hunk.id) : [...selected, hunk.id]);
-            if (hunk.before.trim()) await renderInto(card.createDiv({ cls: 'sn-compare-before' }), hunk.before);
-            else card.createDiv({ cls: 'sn-compare-before is-empty', text: tr('（原来这里没有内容）', '(nothing here before)') });
-            if (hunk.after.trim()) await renderInto(card.createDiv({ cls: 'sn-compare-after' }), hunk.after);
-            else card.createDiv({ cls: 'sn-compare-after is-empty', text: tr('（建议删掉这段）', '(suggests removing this)') });
+            // Properties are hidden when rendered: list the fields that change, old and new.
+            const props = propertyChanges(hunk.before, hunk.after);
+            if (props.length) {
+                const list = card.createDiv({ cls: 'sn-compare-props' });
+                for (const { key, before, after } of props) {
+                    const row = list.createDiv({ cls: 'sn-compare-prop' });
+                    row.createSpan({ cls: 'sn-compare-prop-key', text: key });
+                    row.createSpan({ cls: 'sn-compare-prop-old', text: before ?? tr('（没有）', '(none)') });
+                    row.createSpan({ text: '→' });
+                    row.createSpan({ cls: 'sn-compare-prop-new', text: after ?? tr('（删掉）', '(removed)') });
+                }
+            }
+            const withoutProps = (text: string) => text.replace(/^---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)(?:\r?\n|$)/, '');
+            const blankCount = (text: string) => (text.match(/\n/g) || []).length;
+            // A table row changed alone is shown under its table's header, so the columns read.
+            const header = tableHeaderAbove(lines, hunk.start, hunk.before + hunk.after);
+            const side = async (cls: string, text: string, emptyText: string) => {
+                const body = withoutProps(text);
+                if (body.trim()) await renderInto(card.createDiv({ cls }), header + body);
+                else if (body.length) card.createDiv({ cls: `${cls} is-empty`, text: tr(`（${blankCount(body) || 1} 个空行）`, `(${blankCount(body) || 1} blank ${blankCount(body) === 1 ? 'line' : 'lines'})`) });
+                else if (!props.length) card.createDiv({ cls: `${cls} is-empty`, text: emptyText });
+            };
+            await side('sn-compare-before', hunk.before, tr('（原来这里没有内容）', '(nothing here before)'));
+            await side('sn-compare-after', hunk.after, tr('（建议删掉这段）', '(suggests removing this)'));
             cursor = hunk.end;
         }
         await unchanged(cursor, lines.length);
@@ -734,12 +788,12 @@ export class AssistantView extends ItemView {
                 const hunks = chosenDiff.content.reviewHunks || this.plugin.buildReviewHunks(chosenDiff.content.originalContent!, chosenDiff.content.proposedContent!);
                 const lost = Math.round((1 - String(chosenDiff.content.proposedContent || '').length / Math.max(1, String(chosenDiff.content.originalContent || '').length)) * 100);
                 const using = Array.isArray(chosenDiff.content.reviewSelected) ? chosenDiff.content.reviewSelected.length : hunks.length;
-                const changes = using === hunks.length ? tr(`${hunks.length} 处改动`, `${hunks.length} changes`) : tr(`采用 ${using} / ${hunks.length} 处改动`, `using ${using} of ${hunks.length} changes`);
+                const changes = using === hunks.length ? tr(`${hunks.length} 处改动`, `${hunks.length} ${hunks.length === 1 ? 'change' : 'changes'}`) : tr(`采用 ${using} / ${hunks.length} 处改动`, `using ${using} of ${hunks.length} changes`);
                 stat = tr(`${shrink ? `短了 ${lost}% · ` : ''}${changes}`, `${shrink ? `${lost}% shorter · ` : ''}${changes}`);
                 // 手账整理：说清放了几张纸片、去掉了几行重复属性；原话被改了放最前面
                 const nb = chosenDiff.content.notebook;
-                if (nb) stat = tr([nb.changed ? `改了 ${nb.changed} 句原话` : '', `${nb.cards} 张纸片`, nb.dupLines ? `去掉 ${nb.dupLines} 行重复属性` : ''].filter(Boolean).join(' · '),
-                    [nb.changed ? `${nb.changed} sentences reworded` : '', `${nb.cards} cards`, nb.dupLines ? `${nb.dupLines} repeated property lines removed` : ''].filter(Boolean).join(' · '));
+                if (nb) stat = tr([using !== hunks.length ? `采用 ${using} / ${hunks.length} 处` : '', nb.changed ? `改了 ${nb.changed} 句原话` : '', `${nb.cards} 张纸片`, nb.dupLines ? `去掉 ${nb.dupLines} 行重复属性` : ''].filter(Boolean).join(' · '),
+                    [using !== hunks.length ? `using ${using} of ${hunks.length}` : '', nb.changed ? `${nb.changed} sentences reworded` : '', `${nb.cards} cards`, nb.dupLines ? `${nb.dupLines} repeated property lines removed` : ''].filter(Boolean).join(' · '));
             }
             const bodyWarn = !!shrink && !chosenDiff?.content.notebook || !!chosenDiff?.content.notebook?.changed;
             const r = row('body', tr('正文', 'Text'), stat, tr('已替换', 'Replaced'), !!chosenDiff, bodyWarn);
@@ -812,7 +866,8 @@ export class AssistantView extends ItemView {
     // 全部接受：剩下没定的块里，有内容可写的接受；什么都没勾的（比如样式一个没勾）算跳过
     acceptAllPlan(group: NoteGroup, draft: NoteDraft, parts: NoteParts = this.plugin.notePartsInfo(group, draft).parts) {
         const pending = Object.keys(parts).filter(k => !(draft.applied || []).includes(k) && !(draft.skipped || []).includes(k));
-        const empty = (k: string) => (k === 'tags' && !draft.tags.length) || (k === 'style' && !parts.style!.some(p => draft.style?.[p.key])) || (k === 'body' && !draft.diffId);
+        const noTextChosen = () => { const selected = group.tasks.find(t => t.id === draft.diffId)?.content.reviewSelected; return Array.isArray(selected) && selected.length === 0; };
+        const empty = (k: string) => (k === 'tags' && !draft.tags.length) || (k === 'style' && !parts.style!.some(p => draft.style?.[p.key])) || (k === 'body' && (!draft.diffId || noTextChosen()));
         return { accept: pending.filter(k => !empty(k)), skip: pending.filter(empty) };
     }
 

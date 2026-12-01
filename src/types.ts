@@ -224,6 +224,8 @@ export interface TaskContent {
     proposedContent?: string;
     reviewHunks?: ReviewHunk[];
     reviewSelected?: number[];
+    /** The text changes that were written; set while the text is applied. */
+    reviewWritten?: number[];
     reviewMode?: string;
     articleSource?: string;
     applied?: boolean;

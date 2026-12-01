@@ -3116,3 +3116,16 @@
 @media (prefers-reduced-motion: no-preference) {
   .ap.sn-document-preview .sn-compare-toggle { transition: background-color 160ms ease, color 160ms ease; }
 }
+.ap.sn-document-preview .sn-compare-props { display: grid; gap: 4px; padding: 8px 14px; background: var(--ap-fill); font: 400 12px/18px var(--ap-font); }
+.ap.sn-document-preview .sn-compare-prop { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.ap.sn-document-preview .sn-compare-prop-key { font-weight: 600; color: var(--text-normal); }
+.ap.sn-document-preview .sn-compare-prop-old { color: var(--text-error); }
+.ap.sn-document-preview .sn-compare-prop-new { color: var(--text-success, var(--color-green)); }
+/* A narrow pane (both sidebars open, or a phone): less padding, controls stack instead of clipping. */
+.ap.sn-document-preview { container-type: inline-size; }
+@container (max-width: 480px) {
+  .ap.sn-document-preview .sn-compare-bar { gap: var(--ap-s2); }
+  .ap.sn-document-preview .sn-compare-change-head { flex-direction: column; align-items: flex-start; }
+}
+.is-mobile .ap.sn-document-preview { padding: var(--ap-s4); }
+.is-mobile .ap.sn-document-preview .sn-compare-toggle { min-height: 36px; min-width: 76px; }

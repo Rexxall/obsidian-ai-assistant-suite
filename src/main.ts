@@ -1323,7 +1323,8 @@ class AiAssistantSuite extends Plugin {
         const diff=group.tasks.find(t=>t.id===draft.diffId);
         if(source?.content.originalContent!==undefined&&source.content.originalContent!==current)throw new Error(tr('笔记已有新修改，请重新生成建议。', 'The note changed since. Generate suggestions again.'));
         if(diff&&diff.content.originalContent!==current)throw new Error(tr('正文预览已过期，请重新生成。', 'The text preview is out of date. Generate it again.'));
-        let text=diff?this.composeReviewContent(current,diff.content.reviewHunks||this.buildReviewHunks(current,diff.content.proposedContent!),diff.content.reviewSelected|| (diff.content.reviewHunks||this.buildReviewHunks(current,diff.content.proposedContent!)).map(h=>h.id)):current;
+        // Once the text is written, the changes chosen then are what it was, whatever the compare shows now.
+        let text=diff?this.composeReviewContent(current,diff.content.reviewHunks||this.buildReviewHunks(current,diff.content.proposedContent!),diff.content.reviewWritten||diff.content.reviewSelected|| (diff.content.reviewHunks||this.buildReviewHunks(current,diff.content.proposedContent!)).map(h=>h.id)):current;
         const styleChosen=Object.values(draft.style||{}).some(Boolean);
         const useDefaults=draft.useDefaults??(draft.useMeta&&!draft.skipDefaults);
         if(draft.useMeta||draft.useTags||styleChosen||useDefaults){
@@ -1464,6 +1465,11 @@ class AiAssistantSuite extends Plugin {
             if (info.original === undefined) throw new Error(tr('建议已过期，请重新生成。', 'The suggestions are out of date. Generate them again.'));
             // NoteParts only has the part keys; any other key reads as missing, as before.
             const wanted = [...new Set(next)].filter(k => (info.parts as Record<string, unknown>)[k]);
+            // Text with no change chosen has nothing to write; it is not counted as replaced.
+            const diffTask = group.tasks.find(t => t.id === draft.diffId);
+            if (wanted.includes('body') && !(draft.applied || []).includes('body') && Array.isArray(diffTask?.content.reviewSelected) && diffTask.content.reviewSelected.length === 0) {
+                throw new Error(tr('正文一处改动也没选，没有可写的。', 'No text change is chosen, so there is nothing to write.'));
+            }
             // 样式提议在接受时定下来，之后改标题、换文件夹都不会让已写入的样式对不上
             if (wanted.includes('style') && !draft.styleList) draft.styleList = info.styleList;
             const before = this.notePartsTarget(group, draft, new Set(draft.applied), info.original);
@@ -1499,6 +1505,11 @@ class AiAssistantSuite extends Plugin {
             }
             draft.applied = wanted;
             if (!wanted.includes('style')) delete draft.styleList;
+            // Freeze the text changes that were written; release them when the text is taken back.
+            if (diffTask) {
+                if (wanted.includes('body')) diffTask.content.reviewWritten ??= [...(diffTask.content.reviewSelected || (diffTask.content.reviewHunks || []).map(h => h.id))];
+                else delete diffTask.content.reviewWritten;
+            }
             const finished = wanted.length > 0 && Object.keys(info.parts).every(k => wanted.includes(k) || (draft.skipped || []).includes(k));
             for (const task of group.tasks) {
                 if (wanted.length) task.content.noteSnapshotId = draft.snapshotId; else delete task.content.noteSnapshotId;
