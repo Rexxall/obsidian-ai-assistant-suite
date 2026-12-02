@@ -3163,3 +3163,9 @@
 .theme-dark .modal.ap-modal button.mod-cta,
 .theme-dark .ap .ap-btn.is-primary { background: color-mix(in srgb, var(--ap-accent) 80%, black); }
 .theme-dark .ap.mist-sidebar .mist-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ap-accent) 70%, black); }
+/* Deleting the example is not this screen's main action: it takes the quiet tint, so "Accept all"
+   stays the only solid accent in the sidebar. */
+.ap.mist-sidebar .mist-demo .mist-primary,
+.theme-dark .ap.mist-sidebar .mist-demo .mist-primary { background: var(--ap-accent-tint); color: var(--ap-accent-text); box-shadow: none; }
+.ap.mist-sidebar .mist-demo .mist-primary:hover:not(:disabled),
+.theme-dark .ap.mist-sidebar .mist-demo .mist-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ap-accent) 20%, transparent); }
