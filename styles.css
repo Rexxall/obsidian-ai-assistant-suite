@@ -3143,3 +3143,23 @@
 }
 .is-mobile .ap.sn-document-preview { padding: var(--ap-s4); }
 .is-mobile .ap.sn-document-preview .sn-compare-toggle { min-height: 36px; min-width: 76px; }
+
+/* ---------- Contrast floor (2026-12-02) ----------
+   Secondary text sits on tinted cards here, where the theme's muted grey fell under 4.5:1; it moves
+   a step toward the body colour. Accent-coloured text takes a step toward the body colour too, so
+   links on a tint stay readable. Dark mode lifts the accent, and white text on it fell to about
+   4.2:1, so solid accent fills take a step darker there. */
+.ap {
+  --ap-label-2: color-mix(in srgb, var(--text-muted) 72%, var(--text-normal));
+  --ap-accent-text: color-mix(in srgb, var(--ap-accent) 62%, var(--text-normal));
+}
+.ap.mist-sidebar .mist-link,
+.ap.mist-sidebar .mist-link.is-strong,
+.ap.sn-document-preview .sn-muted,
+.ap.sn-document-preview .sn-compare-link { color: var(--ap-accent-text); }
+.theme-dark .ap.mist-sidebar .mist-primary,
+.theme-dark .ap.sn-document-preview .sn-compare-toggle.is-on,
+.theme-dark .ap button.mod-cta,
+.theme-dark .modal.ap-modal button.mod-cta,
+.theme-dark .ap .ap-btn.is-primary { background: color-mix(in srgb, var(--ap-accent) 80%, black); }
+.theme-dark .ap.mist-sidebar .mist-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ap-accent) 70%, black); }
