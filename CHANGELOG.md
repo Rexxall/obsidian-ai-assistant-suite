@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.10.0 — 2026-12-03
+
+- **See what tidying changed, change by change:** the review compares the tidied text with the original one change at a time, old above new, and you choose which changes to use. Property, blank-line and table changes are shown plainly; once text is written the compare locks, and text with no change chosen is left alone.
+- **Each device picks its own first configuration:** a Mac can use a model on the computer while a phone uses a cloud service. The choice stays on the device and is not synced; backups still follow the ticks in settings. The send order shows as a chain of names, so you can see who gets the note if the first one fails.
+- **Clearer about where notes go:** only addresses on this computer count as local; any other address is named with its host and port before sending, and user names or passwords in an address are never shown. A model on this computer stays first after a cloud backup answers once.
+- **Batches say what they will send first:** batch runs from the command palette and *Choose several files* list how many notes, how large and to whom before starting. *Stop* now stops the current note too, and a batch stopped part-way is not reported as finished.
+- **Furigana adds readings only:** the rest of the note, including existing ruby, brackets, code blocks and the `---` at the top, comes back unchanged, so a note can no longer lose its body in reading view.
+- **Review only the latest run:** a note's review shows only its newest run and closes once every part is decided. Suggestions made for an older version of the note are marked, with a button to generate them again from the current text.
+- **Model picker fixes:** a model picked from the list is saved, the manual box closes when a listed model is chosen and gets focus when opened, and no model is shown when none can be used. With several configurations, the helper model comes from the configuration actually used.
+- **Exported settings leave note history out,** and importing settings keeps this vault's records and merge drafts.
+- **Interface language everywhere:** recent items, quick action names and result cards follow the interface language.
+- **Easier to read and tap:** secondary text and accent links reach 4.5:1 contrast, solid accent fills are darker in dark mode, there is one solid accent per screen, review fields keep their padding whatever other plugins do to inputs, and on phones the sticky review bar no longer covers the row above it and leaves room for the safe area.
+- Settings drop three lines of explanation that the layout already shows; the key row is hidden for services that need no key.
+
 ## 1.9.2 — 2026-11-17
 
 - **Stop works in batch tidy:** pressing *Stop* during a batch now stops it after the current note; suggestions already made stay in the list.
