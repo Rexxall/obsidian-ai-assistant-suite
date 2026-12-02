@@ -141,7 +141,11 @@ export class AiAssistantSettingTab extends PluginSettingTab {
         // Each device can start with a different configuration (a phone cannot use the Mac's local model).
         if (apiConfigs.length > 1) {
             new Setting(containerEl)
-                .setName(tr('这台设备先用', 'On this device, use first'))
+                // A device icon says "only here" without a line of text under the row.
+                .setName(createFragment(f => {
+                    setIcon(f.createSpan({ cls: 'ai-assistant-device-icon' }), 'monitor-smartphone');
+                    f.appendText(tr('这台设备先用', 'On this device, use first'));
+                }))
                 .setDesc(this.devicePreferenceNote())
                 .addDropdown(dropdown => {
                     dropdown.addOption('', tr('按列表顺序', 'The list order'));

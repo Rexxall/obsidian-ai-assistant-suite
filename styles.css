@@ -3122,7 +3122,9 @@
 .ap.sn-document-preview :is(.sn-compare-before, .sn-compare-after) :is(img, pre) { max-width: 100%; }
 .ap.sn-document-preview .sn-compare-before { background: color-mix(in srgb, var(--text-error) 9%, var(--background-primary)); }
 .ap.sn-document-preview .sn-compare-after { background: color-mix(in srgb, var(--text-success, var(--color-green)) 10%, var(--background-primary)); }
-.ap.sn-document-preview .sn-compare-change.is-skipped .sn-compare-after { opacity: .45; }
+/* A change you skip loses its green and turns grey: still readable, clearly not taken. */
+.ap.sn-document-preview .sn-compare-change.is-skipped .sn-compare-after { background: var(--ap-fill); color: var(--ap-label-2); }
+.ap.sn-document-preview .sn-compare-change.is-skipped .sn-compare-after :is(strong, li, p, h1, h2, h3, h4, h5, h6) { color: inherit; }
 /* The original stays at full ink: it is what you compare against. */
 .ap.sn-document-preview .sn-compare-before { color: var(--text-normal); }
 .ap.sn-document-preview :is(.sn-compare-before, .sn-compare-after).is-empty { padding: 10px 14px; color: var(--ap-label-2); font: 400 12px/16px var(--ap-font); }
@@ -3169,3 +3171,9 @@
 .theme-dark .ap.mist-sidebar .mist-demo .mist-primary { background: var(--ap-accent-tint); color: var(--ap-accent-text); box-shadow: none; }
 .ap.mist-sidebar .mist-demo .mist-primary:hover:not(:disabled),
 .theme-dark .ap.mist-sidebar .mist-demo .mist-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ap-accent) 20%, transparent); }
+.ap-settings .ai-assistant-device-icon { display: inline-flex; vertical-align: -3px; margin-right: 6px; color: var(--ap-label-2); }
+.ap-settings .ai-assistant-device-icon svg { width: 16px; height: 16px; }
+/* A chosen change is marked by an accent tint, not a solid fill: several cards on one page would
+   otherwise put several solid accents on screen. */
+.ap.sn-document-preview .sn-compare-toggle.is-on,
+.theme-dark .ap.sn-document-preview .sn-compare-toggle.is-on { background: var(--ap-accent-tint); color: var(--ap-accent-text); }

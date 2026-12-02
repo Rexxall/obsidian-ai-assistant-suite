@@ -170,7 +170,7 @@ export class AssistantNotePreview extends ItemView {
             const used = selected.includes(hunk.id);
             const card = doc.createDiv({ cls: `sn-compare-change ${used ? 'is-used' : 'is-skipped'}` });
             const top = card.createDiv({ cls: 'sn-compare-change-head' });
-            top.createSpan({ text: hunk.atomic ? tr('整篇一起改（保持文档结构完整）', 'The whole note at once (keeps its structure)') : tr(`第 ${hunk.id + 1} 处 · 原文第 ${hunk.start + 1} 行`, `Change ${hunk.id + 1} · line ${hunk.start + 1}`) });
+            top.createSpan({ text: hunk.atomic ? tr('整篇一起改（保持文档结构完整）', 'The whole note at once (keeps its structure)') : tr(`第 ${hunk.start + 1} 行`, `Line ${hunk.start + 1}`) });
             const toggle = top.createEl('button', { cls: `sn-compare-toggle ${used ? 'is-on' : ''}`, text: used ? tr('采用', 'Using') : tr('不用', 'Not using'), attr: { 'aria-pressed': String(used), 'aria-label': used ? tr('不用这处修改', 'Do not use this change') : tr('采用这处修改', 'Use this change') } });
             toggle.disabled = locked;
             toggle.onclick = () => choose(used ? selected.filter(id => id !== hunk.id) : [...selected, hunk.id]);
