@@ -233,12 +233,18 @@ export class AiAssistantSettingTab extends PluginSettingTab {
         
         if (!activeConfig) return;
 
-        // 显示当前配置的优先级
-        const priorityIdx = apiConfigs.indexOf(activeConfig);
-        const enabledCount = apiConfigs.filter(c => c.enabled !== false).length;
-        containerEl.createEl('p', {
-            text: tr(`优先级 #${priorityIdx + 1}（共 ${apiConfigs.length} 个配置，其中 ${enabledCount} 个已启用）`, `Priority #${priorityIdx + 1} (${apiConfigs.length} configurations, ${enabledCount} enabled)`),
-            cls: 'ai-assistant-settings-accent-note'
+        // The order requests actually go, as a chain of names: the first is used, the rest are the
+        // backups it may fall back to. It replaces a line of text about priority and backups.
+        const chain = this.plugin.fallbackChain();
+        const chainEl = containerEl.createDiv({ cls: 'ai-assistant-chain', attr: { role: 'list', 'aria-label': tr('发送顺序', 'Send order') } });
+        if (!chain.length) chainEl.createSpan({ cls: 'ai-assistant-chain-empty', text: tr('没有可用的配置', 'No configuration is ready') });
+        chain.forEach((config, index) => {
+            if (index) setIcon(chainEl.createSpan({ cls: 'ai-assistant-chain-arrow', attr: { 'aria-hidden': 'true' } }), 'chevron-right');
+            chainEl.createSpan({
+                cls: `ai-assistant-chain-step${config.id === activeConfig.id ? ' is-current' : ''}`,
+                text: this.plugin.configLabel(config),
+                attr: { role: 'listitem' }
+            });
         });
 
         new Setting(containerEl)
@@ -253,12 +259,13 @@ export class AiAssistantSettingTab extends PluginSettingTab {
 
         new Setting(containerEl)
             .setName(tr('允许用作备用', 'Allow as backup'))
-            .setDesc(tr('主服务失败时，只有勾了这项才会改发给它；没有备用时，失败就停下。', 'When the main service fails, notes go to this one only if this is ticked; with no backups, a failure stops.'))
             .addToggle(toggle => toggle
                 .setValue(activeConfig.allowFallback === true)
                 .onChange(async (value) => {
                     activeConfig.allowFallback = value;
                     await this.plugin.saveSettings();
+                    // The chain above shows the change: this configuration joins or leaves it.
+                    this.refresh();
                 }));
 
         new Setting(containerEl)

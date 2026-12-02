@@ -2581,11 +2581,6 @@
     font-size: var(--font-ui-smaller);
 }
 
-.ai-assistant-settings-accent-note {
-    margin: var(--size-4-2) 0 var(--size-4-3);
-    color: var(--text-accent);
-    font-size: var(--font-ui-smaller);
-}
 
 .ai-assistant-u-scroll-y {
     overflow-y: auto;
@@ -2733,7 +2728,6 @@
 .ap.assistant-settings-morning :is(.atelier-provider-note, .custom-action-settings-block) { border-radius: var(--ap-r-group); background: var(--ap-group); border: 0; box-shadow: var(--ap-hair); }
 /* Headings, notes and status lines start where the text inside the cards starts. */
 .ap.ap-settings .ai-assistant-settings-note,
-.ap.ap-settings .ai-assistant-settings-accent-note { padding-inline: var(--ap-s4); font: var(--ap-callout); }
 .ap.assistant-settings-morning .setting-item-heading,
 .ap.assistant-settings-morning .atelier-connection-status { padding-inline: var(--ap-s4); }
 /* A custom action is one card: its rows keep the usual insets instead of a second padding. */
@@ -3177,3 +3171,11 @@
    otherwise put several solid accents on screen. */
 .ap.sn-document-preview .sn-compare-toggle.is-on,
 .theme-dark .ap.sn-document-preview .sn-compare-toggle.is-on { background: var(--ap-accent-tint); color: var(--ap-accent-text); }
+/* Send order: the configurations as a chain of names, the one being edited outlined. */
+.ap-settings .ai-assistant-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: var(--ap-s4) var(--ap-s1) var(--ap-s2); }
+.ap-settings .ai-assistant-chain-step { padding: 3px 10px; border-radius: var(--ap-r-pill); background: var(--ap-fill); color: var(--ap-label-2); font: 500 12px/16px var(--ap-font); }
+.ap-settings .ai-assistant-chain-step:first-child { color: var(--ap-label); }
+.ap-settings .ai-assistant-chain-step.is-current { background: var(--ap-accent-tint); color: var(--ap-accent-text); }
+.ap-settings .ai-assistant-chain-arrow { display: inline-flex; color: var(--ap-label-3); }
+.ap-settings .ai-assistant-chain-arrow svg { width: 12px; height: 12px; }
+.ap-settings .ai-assistant-chain-empty { color: var(--ap-label-2); font: 400 12px/16px var(--ap-font); }

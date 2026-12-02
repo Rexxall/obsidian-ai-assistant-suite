@@ -128,12 +128,12 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 				keyRow.settingEl.addClass('rak-warn');
 				line.createSpan({ cls: 'rak-expiry', text: s.expiresSoon(warn) });
 			}
-		} else if (!p.localAgent) {
-			new Setting(root).setName(s.key).setDesc(s.keyNone);
 		}
+		// A service that needs no key gets no key row.
 
 		// Model
-		const modelRow = new Setting(root).setName(s.model).setDesc(p.modelsPath ? s.modelDesc : '');
+		// The dropdown groups recommended models above the full list, so the row needs no description.
+		const modelRow = new Setting(root).setName(s.model);
 		if (modelError) modelRow.descEl.createDiv({ cls: 'rak-keyline' }).createSpan({ cls: 'rak-status is-invalid', text: s.modelError(modelError) });
 		const cached = o.client.cache.get(p);
 		const rows = pickerRows(p, cached, scene);
