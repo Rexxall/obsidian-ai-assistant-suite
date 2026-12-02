@@ -110,16 +110,15 @@ export class AiAssistantSettingTab extends PluginSettingTab {
         this.groupEndObserver = watchSettingGroupEnds(containerEl);
     }
 
-    // The per-device choice and, when that configuration is switched off or cannot answer, what is used instead.
+    // Only when the configuration chosen for this device cannot answer: say what is used instead.
     private devicePreferenceNote(): string {
-        const base = tr('只在这台设备上生效，不随库同步。备用仍按下面的勾选。', 'Applies only on this device and does not sync. Backups still follow their ticks below.');
         const chosen = this.plugin.settings.apiConfigs.find(c => c.id === this.plugin.deviceMainConfigId());
         const first = this.plugin.fallbackChain()[0];
-        if (!chosen || first?.id === chosen.id) return base;
+        if (!chosen || first?.id === chosen.id) return '';
         const name = this.plugin.configLabel(chosen);
         return first
-            ? tr(`${base}「${name}」现在用不了，先用「${this.plugin.configLabel(first)}」。`, `${base} "${name}" cannot be used now, so "${this.plugin.configLabel(first)}" goes first.`)
-            : tr(`${base}「${name}」现在用不了，也没有别的可用配置。`, `${base} "${name}" cannot be used now, and no other configuration is ready.`);
+            ? tr(`「${name}」现在用不了，先用「${this.plugin.configLabel(first)}」。`, `"${name}" cannot be used now, so "${this.plugin.configLabel(first)}" goes first.`)
+            : tr(`「${name}」现在用不了，也没有别的可用配置。`, `"${name}" cannot be used now, and no other configuration is ready.`);
     }
 
     renderSettingsBody(containerEl: HTMLElement) {

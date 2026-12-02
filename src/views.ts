@@ -132,8 +132,10 @@ export class AssistantNotePreview extends ItemView {
             void this.paint();
         };
         if (!locked && hunks.length > 1) {
-            bar.createEl('button', { text: tr('全部采用', 'Use all'), cls: 'sn-compare-link' }).onclick = () => choose(hunks.map(h => h.id));
-            bar.createEl('button', { text: tr('全部不用', 'Use none'), cls: 'sn-compare-link' }).onclick = () => choose([]);
+            // The two links stay together on one line when the bar wraps.
+            const links = bar.createSpan({ cls: 'sn-compare-links' });
+            links.createEl('button', { text: tr('全部采用', 'Use all'), cls: 'sn-compare-link' }).onclick = () => choose(hunks.map(h => h.id));
+            links.createEl('button', { text: tr('全部不用', 'Use none'), cls: 'sn-compare-link' }).onclick = () => choose([]);
         }
 
         if (this.mode === 'whole') {
