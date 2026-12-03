@@ -22,6 +22,12 @@
 
 Something not working? [Copy a fix-it prompt](docs/troubleshooting.md) for your AI assistant.
 
+## Use it from your AI agent
+
+[`skills/ai-assistant-suite/`](skills/ai-assistant-suite/) contains instructions for using this plugin from an agent.
+Copy the whole folder into `~/.claude/skills/` for Claude Code or `~/.codex/skills/` for Codex.
+In Obsidian desktop, enable **Settings → General → Command line interface**.
+
 ## Everything else
 
 <details>

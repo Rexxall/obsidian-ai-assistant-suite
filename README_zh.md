@@ -26,6 +26,12 @@
 
 遇到问题？[复制一段排查提示词](docs/troubleshooting.zh-CN.md) 给你的 AI 助手。
 
+## 让你的 AI agent 调用
+
+[`skills/ai-assistant-suite/`](skills/ai-assistant-suite/) 是给 agent 使用本插件的说明。
+把整个文件夹复制到 Claude Code 的 `~/.claude/skills/` 或 Codex 的 `~/.codex/skills/`。
+在 Obsidian 桌面版的「设置 → 常规」中启用「命令行界面」。
+
 ## 其余内容
 
 <details>
