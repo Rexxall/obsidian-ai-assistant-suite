@@ -290,7 +290,7 @@
 .ap-sheet-foot { display: flex; justify-content: flex-end; gap: var(--ap-s2); padding: var(--ap-s3) var(--ap-s5) var(--ap-s5); }
 @keyframes ap-sheet-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 /* Obsidian's Modal: add "ap ap-modal" to modalEl */
-.modal.ap-modal { border: 0; border-radius: var(--ap-r-sheet); background: var(--ap-glass); -webkit-backdrop-filter: var(--ap-blur); backdrop-filter: var(--ap-blur); box-shadow: var(--ap-glass-edge), var(--ap-shadow-3); animation: ap-sheet-in var(--ap-slow) var(--ap-ease-sheet); }
+.modal.ap-modal { border: 0; border-radius: var(--ap-r-sheet); background: var(--ap-glass); color: var(--ap-label); -webkit-backdrop-filter: var(--ap-blur); backdrop-filter: var(--ap-blur); box-shadow: var(--ap-glass-edge), var(--ap-shadow-3); animation: ap-sheet-in var(--ap-slow) var(--ap-ease-sheet); }
 .modal.ap-modal .modal-title { font: var(--ap-title-3); text-align: center; }
 
 /* ---------- Empty state ---------- */

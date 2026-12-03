@@ -1,19 +1,15 @@
 <p align="right"><a href="README_zh.md">中文</a> · <a href="README.ja.md">日本語</a></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/icon-dark.svg"><img src="assets/readme/icon-light.svg" width="96" height="96" alt="AI Assistant Suite icon"></picture></p>
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="AI Assistant Suite: messy note in, tidy note out. You tick what gets written.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
+  <img src="assets/readme/hero-light.png" width="100%" alt="AI Assistant Suite: a tidied note on a sheet of paper, framed in black and crossed by a red pen line.">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/ai-assistant-suite"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/#ai-assistant-suite">See how it works</a></p>
 
-<img src="assets/readme/demo.webp" width="100%" alt="A messy meeting note. The assistant generates a title, tags, a summary and tidier text with a real model. In the review list the folder move is unticked, the rest is applied, and the note comes back tidy with its properties filled in.">
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-dark.svg">
-  <img src="assets/readme/cards-light.svg" width="100%" alt="Suggest: title, tags, folder, tidier text. Review: only ticked rows are written. Your model: cloud key or local, undo any time.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in AI Assistant Suite: a messy note; suggested title, tags, folder and text changes, each with Apply; the tidied note with headings and a to-do list.">
 </picture>
 
 ## Start in three steps
