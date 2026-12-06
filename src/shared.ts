@@ -4,6 +4,7 @@ import { AiError, getProvider, inferProviderId, resolveProvider, slotFromEndpoin
 import type { AiSlot, Provider } from './vendor/rex-ai-kit/index';
 import { at, num, str } from './vendor/rex-ai-kit/json';
 import type { ApiConfig, Settings } from './types';
+import type { PromptKey } from './prompt-versions';
 
 // 界面主体是中文；命令名跟随 Obsidian 语言，非中文时用英文
 export const isChineseInterface = (): boolean => {
@@ -521,7 +522,7 @@ Note:
 {{content}}
 ---`;
 
-export const PROMPT_DEFAULTS: Record<string, [string, string]> = {
+export const PROMPT_DEFAULTS: Record<PromptKey, [string, string]> = {
     structurizerPrompt: [STRUCTURIZER_DEFAULT_PROMPT, STRUCTURIZER_DEFAULT_PROMPT_EN],
     moverPrompt: [MOVER_DEFAULT_PROMPT, MOVER_DEFAULT_PROMPT_EN],
     taggerPrompt: [TAGGER_DEFAULT_PROMPT, TAGGER_DEFAULT_PROMPT_EN],
@@ -547,15 +548,13 @@ export const DEFAULT_SETTINGS: Settings = {
     // 各服务商的模型列表缓存（只在点“检查”或“刷新”时更新）
     modelCache: undefined,
 
-    // Structurizer Settings
-    structurizerPrompt: STRUCTURIZER_DEFAULT_PROMPT,
+    // 内置提示词不放默认值：没改过就不存，用的时候取当前默认（见 prompt-versions.ts）
 
     // Mover Settings
     moverSuggestionsCount: 4,
     ignoredFolders: '',
     // 只在库里已有的文件夹里挑，不建新文件夹
     moverExistingOnly: false,
-    moverPrompt: MOVER_DEFAULT_PROMPT,
 
     // Tagger Settings
     taggerSuggestionsCount: 12,
@@ -568,11 +567,9 @@ export const DEFAULT_SETTINGS: Settings = {
     taggerEnableTranslation: isChineseInterface(),
     taggerTranslationTargetLanguage: tr('中文', 'English'),
     taggerTranslationMinLength: 16,
-    taggerPrompt: TAGGER_DEFAULT_PROMPT,
 
     // Processing History (persistent storage)
     processingHistory: [],
-    translationPrompt: TRANSLATION_DEFAULT_PROMPT,
     totalProcessedCount: 0,
     actionUsageCounts: {},
     dailyProcessedCounts: {},
@@ -585,7 +582,6 @@ export const DEFAULT_SETTINGS: Settings = {
     metaFieldDefaults: '',
     // 上一项只对这些文件夹里的笔记生效（每行一个，含子文件夹）；留空不限
     metaFieldDefaultsFolders: '',
-    metaPrompt: META_DEFAULT_PROMPT,
 
     // 库的规矩：写给 AI 的长期说明，每次生成都会带上
     vaultConventions: '',
@@ -601,9 +597,6 @@ export const DEFAULT_SETTINGS: Settings = {
     styleCardFolders: '',
     // 每行“天数 类名”，例如 365 old-note
     styleAgedRules: '',
-
-    // Furigana Settings
-    furiganaPrompt: FURIGANA_DEFAULT_PROMPT,
 
     // One-Click Process Settings
     oneClickProcessActions: {

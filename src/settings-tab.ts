@@ -2,7 +2,8 @@ import { Notice, Platform, PluginSettingTab, SettingPage, Setting, setIcon } fro
 import type { App, SettingDefinitionItem } from 'obsidian';
 import { renderAiSettings } from './vendor/rex-ai-kit/settingsUI';
 import { DEFAULT_SETTINGS, aiLang, confirmAction, defaultModelOf, isLoopbackUrl, providerLabel, providerOf, slotOf, tr } from './shared';
-import { PromptEditModal } from './modals';
+import { PromptCompareModal, PromptEditModal } from './modals';
+import type { PromptKey } from './prompt-versions';
 import { at } from './vendor/rex-ai-kit/json';
 import type AiAssistantSuite from './main';
 import type { Settings } from './types';
@@ -705,45 +706,49 @@ export class AiAssistantSettingTab extends PluginSettingTab {
         this.addSectionHeading(containerEl, tr('内置提示词', 'Built-in prompts'));
         containerEl.createEl('p', { cls: 'ai-assistant-settings-note', text: tr('占位符（例如 {{content}}）要保留，运行时会换成笔记内容。', 'Keep placeholders such as {{content}}; they are filled in when the action runs.') });
 
-        new Setting(containerEl)
-            .setName(tr('优化结构', 'Tidy structure'))
-            .addButton(button => {
+        // 改过的标“已修改”；新版改了它改自的那版默认，标“默认已更新”，点“对比”自己选，不替本人改
+        const prompts: [PromptKey, string, string][] = [
+            ['structurizerPrompt', tr('优化结构', 'Tidy structure'), tr('编辑优化结构 Prompt', 'Edit tidy structure prompt')],
+            ['moverPrompt', tr('移动笔记', 'Move note'), tr('编辑移动笔记 Prompt', 'Edit move note prompt')],
+            ['taggerPrompt', tr('智能标签', 'Smart tags'), tr('编辑智能标签 Prompt', 'Edit smart tags prompt')],
+            ['metaPrompt', tr('生成元数据', 'Generate properties'), tr('编辑生成元数据 Prompt', 'Edit properties prompt')],
+            ['translationPrompt', tr('翻译标签', 'Translate tags'), tr('编辑翻译 Prompt', 'Edit translation prompt')],
+        ];
+        const states = this.plugin.checkPrompts();
+        const refresh = () => this.refresh();
+        for (const [key, name, editTitle] of prompts) {
+            const state = states[key];
+            const row = new Setting(containerEl).setName(name);
+            if (state.status === 'updated') {
+                row.setDesc(tr('默认已更新', 'Default updated'));
+                row.descEl.addClass('ai-assistant-prompt-updated');
+            } else if (state.status !== 'default') {
+                row.setDesc(tr('已修改', 'Edited'));
+            }
+            if (state.status !== 'default') {
+                row.addButton(button => {
+                    button.setButtonText(state.status === 'updated' ? tr('对比', 'Compare') : tr('对比默认', 'Compare with default'))
+                        .onClick(() => new PromptCompareModal(this.app, this.plugin, key, name, refresh).open());
+                    if (state.status === 'updated') button.setCta();
+                });
+            }
+            row.addButton(button => {
                 button.setButtonText(tr('编辑', 'Edit')).onClick(() => {
-                    new PromptEditModal(this.app, this.plugin, 'structurizerPrompt', tr('编辑优化结构 Prompt', 'Edit tidy structure prompt')).open();
+                    new PromptEditModal(this.app, this.plugin, key, editTitle, { onSaved: refresh }).open();
                 });
             });
-
-        new Setting(containerEl)
-            .setName(tr('移动笔记', 'Move note'))
-            .addButton(button => {
-                button.setButtonText(tr('编辑', 'Edit')).onClick(() => {
-                    new PromptEditModal(this.app, this.plugin, 'moverPrompt', tr('编辑移动笔记 Prompt', 'Edit move note prompt')).open();
-                });
-            });
-
-        new Setting(containerEl)
-            .setName(tr('智能标签', 'Smart tags'))
-            .addButton(button => {
-                button.setButtonText(tr('编辑', 'Edit')).onClick(() => {
-                    new PromptEditModal(this.app, this.plugin, 'taggerPrompt', tr('编辑智能标签 Prompt', 'Edit smart tags prompt')).open();
-                });
-            });
-
-        new Setting(containerEl)
-            .setName(tr('生成元数据', 'Generate properties'))
-            .addButton(button => {
-                button.setButtonText(tr('编辑', 'Edit')).onClick(() => {
-                    new PromptEditModal(this.app, this.plugin, 'metaPrompt', tr('编辑生成元数据 Prompt', 'Edit properties prompt')).open();
-                });
-            });
-
-        new Setting(containerEl)
-            .setName(tr('翻译标签', 'Translate tags'))
-            .addButton(button => {
-                button.setButtonText(tr('编辑', 'Edit')).onClick(() => {
-                    new PromptEditModal(this.app, this.plugin, 'translationPrompt', tr('编辑翻译 Prompt', 'Edit translation prompt')).open();
-                });
-            });
+            if (state.status !== 'default') {
+                row.addExtraButton(button => button
+                    .setIcon('rotate-ccw')
+                    .setTooltip(tr('恢复默认', 'Reset to default'))
+                    .onClick(async () => {
+                        const ok = await confirmAction(this.app, tr(`把「${name}」换回当前默认？你改过的文本会被替换。`, `Reset "${name}" to the current default? Your text will be replaced.`), tr('恢复默认', 'Reset to default'));
+                        if (!ok) return;
+                        await this.plugin.resetPrompt(key);
+                        this.refresh();
+                    }));
+            }
+        }
 
         this.addSectionHeading(containerEl, tr('配置管理', 'Manage settings'));
 

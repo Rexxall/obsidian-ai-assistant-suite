@@ -5,10 +5,12 @@ import type { AiSlot, HttpRequest, ModelCacheData } from './vendor/rex-ai-kit/in
 import { at, list, num, str } from './vendor/rex-ai-kit/json';
 import { AiClient, ModelCache, getProvider, migrateKey, nodeCliRunner, requestUrlTransport } from './vendor/rex-ai-kit/index';
 import * as mergeDraft from './merge-draft';
+import * as promptVersions from './prompt-versions';
+import type { MergeResult, PromptKey, PromptState } from './prompt-versions';
+import { SHIPPED_PROMPT_DEFAULTS } from './prompt-defaults-shipped';
 import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAULT_SETTINGS, FIRST_RUN_ORDER, GlassModal, PLUGIN_SECRET_PREFIX, PROMPT_DEFAULTS, REDACTED_API_KEY, SETTINGS_KINDS, aiLang, classifyApiError, connectionChecks, defaultModelOf, describeApiProblem, hostOf, dropEchoedRules, trimBlankLines, withoutFurigana, isChineseInterface, destinationHost, onlyFuriganaAdded, loopbackEndpoint, onThisDevice, providerLabel, providerOf, readLegacyKey, sharedSecretNameFor, slotFromLegacyConfig, slotOf, tr } from './shared';
 import { AssistantNotePreview, AssistantView } from './views';
 import { BatchFileSelectionModal, MERGE_BLOCKERS, MergeDraftModal, MergeNotePicker, mergeLabels } from './modals';
-import type { PromptSettingKey } from './modals';
 import { AiAssistantSettingTab } from './settings-tab';
 
 /** Fields read from something thrown. Anything can be thrown, so each field may be missing. */
@@ -119,9 +121,11 @@ interface BatchDestination {
 class AiAssistantSuite extends Plugin {
     static mergeDraft = mergeDraft;
     static furigana = { withoutFurigana, dropEchoedRules, onlyFuriganaAdded };
+    static prompts = { ...promptVersions, keys: promptVersions.PROMPT_KEYS, defaults: PROMPT_DEFAULTS, shipped: SHIPPED_PROMPT_DEFAULTS };
     view: AssistantView | null = null;
 
     debounceTimers = new Map<string, number>(); // 添加防抖定时器
+    promptsCleaned = false;
 
     // Set in onload() and by the views; `declare` keeps the built JavaScript unchanged.
     declare settings: Settings;
@@ -2768,10 +2772,61 @@ ${contextForPrompt}${this.vaultRulesBlock()}${this.languageHintBlock(contentToPr
     }
 
     // 提示词跟界面语言走：没改过的默认提示词，英文界面发英文版；本人改过的照原样发
-    promptSetting(key: PromptSettingKey): string {
-        const value = this.settings[key];
-        const [zh, en] = PROMPT_DEFAULTS[key] || [];
-        return !isChineseInterface() && value === zh ? en : value;
+    promptSetting(key: PromptKey): string {
+        return this.promptState(key).text;
+    }
+
+    // 改过的内置提示词记着改自哪一版默认；新版改了那版默认时，照旧用本人的，设置里标“默认已更新”等本人选
+    promptState(key: PromptKey): PromptState {
+        const [zh, en] = PROMPT_DEFAULTS[key];
+        const state = promptVersions.resolvePrompt({ stored: this.settings[key], base: this.settings.promptBases?.[key], defaults: { zh, en }, lang: aiLang(), known: SHIPPED_PROMPT_DEFAULTS[key] });
+        if (state.stale) {
+            // 旧版把默认原文存进了 data.json：不算改过，删掉后跟着新默认走
+            delete this.settings[key];
+            if (this.settings.promptBases) delete this.settings.promptBases[key];
+            this.promptsCleaned = true;
+        }
+        return state;
+    }
+
+    /** Every built-in prompt's state, for the settings tab; saves once if old default copies were dropped. */
+    checkPrompts(): Record<PromptKey, PromptState> {
+        const states = Object.fromEntries(promptVersions.PROMPT_KEYS.map(key => [key, this.promptState(key)])) as Record<PromptKey, PromptState>;
+        if (this.promptsCleaned) { this.promptsCleaned = false; void this.saveSettings(); }
+        return states;
+    }
+
+    /** Saves an edited built-in prompt. `rebase` records the current default as its base (after "edit merged"). */
+    async savePrompt(key: PromptKey, text: string, rebase = false): Promise<void> {
+        const state = this.promptState(key);
+        if (text === state.current) return this.resetPrompt(key);
+        this.settings[key] = text;
+        const bases = this.settings.promptBases || (this.settings.promptBases = {});
+        if (rebase || state.status === 'default') bases[key] = promptVersions.baseOf(state.current, state.lang);
+        await this.saveSettings();
+    }
+
+    /** Keeps the user's text and takes the current default as its new base. */
+    async keepMyPrompt(key: PromptKey): Promise<void> {
+        const state = this.promptState(key);
+        if (state.status === 'default') return;
+        const bases = this.settings.promptBases || (this.settings.promptBases = {});
+        bases[key] = promptVersions.baseOf(state.current, state.lang);
+        await this.saveSettings();
+    }
+
+    /** Drops the user's text: the current default is used from now on. */
+    async resetPrompt(key: PromptKey): Promise<void> {
+        delete this.settings[key];
+        if (this.settings.promptBases) delete this.settings.promptBases[key];
+        await this.saveSettings();
+    }
+
+    /** The user's text and the new default merged line by line, with marks where both changed the same lines. */
+    mergedPromptDraft(key: PromptKey): MergeResult {
+        const state = this.promptState(key);
+        if (state.status !== 'updated' || state.base === undefined) return { text: state.text, conflicts: 0 };
+        return promptVersions.mergePrompts(state.base, state.text, state.current, { mine: tr('你的版本', 'yours'), theirs: tr('新默认', 'new default') });
     }
 
     getTitleOnlyPrompt(content: string): string {

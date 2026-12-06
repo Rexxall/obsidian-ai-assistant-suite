@@ -3,6 +3,7 @@
 // after normalizeSettings() has run.
 import type { TFile } from 'obsidian';
 import type { AiSlot } from './vendor/rex-ai-kit/index';
+import type { PromptBase, PromptKey } from './prompt-versions';
 
 /** One AI configuration: a kit slot plus the plugin's own switches. */
 export interface ApiConfig {
@@ -72,11 +73,11 @@ export interface Settings {
     activeConfigId: string;
     apiConfigs: ApiConfig[];
     modelCache: unknown;
-    structurizerPrompt: string;
+    structurizerPrompt?: string;
     moverSuggestionsCount: number;
     ignoredFolders: string;
     moverExistingOnly: boolean;
-    moverPrompt: string;
+    moverPrompt?: string;
     taggerSuggestionsCount: number;
     taggerExistingOnly: boolean;
     taggerAllowedRoots: string;
@@ -84,9 +85,9 @@ export interface Settings {
     taggerEnableTranslation: boolean;
     taggerTranslationTargetLanguage: string;
     taggerTranslationMinLength: number;
-    taggerPrompt: string;
+    taggerPrompt?: string;
     processingHistory: HistoryItem[];
-    translationPrompt: string;
+    translationPrompt?: string;
     totalProcessedCount: number;
     actionUsageCounts: Record<string, number>;
     dailyProcessedCounts: Record<string, number>;
@@ -94,7 +95,7 @@ export interface Settings {
     metaRenameDefault: boolean;
     metaFieldDefaults: string;
     metaFieldDefaultsFolders: string;
-    metaPrompt: string;
+    metaPrompt?: string;
     vaultConventions: string;
     structurizerMarks: string;
     structurizerMaxCards: number;
@@ -105,11 +106,13 @@ export interface Settings {
     styleCardClass: string;
     styleCardFolders: string;
     styleAgedRules: string;
-    furiganaPrompt: string;
+    furiganaPrompt?: string;
     oneClickProcessActions: OneClickActions;
     rollbackHistory: RollbackSnapshot[];
     rollbackRedoHistory: RollbackSnapshot[];
     customActions: CustomAction[];
+    /** The default each edited built-in prompt was edited from. Built-in prompt keys above hold only edited text; unset means the default. */
+    promptBases?: Partial<Record<PromptKey, PromptBase>>;
     mergeDrafts: MergeDraftRecord[];
     /** Sidebar switches with no default: unset reads as on. */
     sidebarCompact?: boolean;

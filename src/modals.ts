@@ -3,18 +3,26 @@ import type { App, TextAreaComponent, TFile } from 'obsidian';
 import { GlassFuzzySuggestModal, GlassModal, tr } from './shared';
 import { at, str } from './vendor/rex-ai-kit/json';
 import type { MergeLabels } from './merge-draft';
+import { diffLines, hasConflictMarks } from './prompt-versions';
+import type { DiffLine, PromptKey } from './prompt-versions';
 import type AiAssistantSuite from './main';
-
-/** The prompt settings PromptEditModal can edit. */
-export type PromptSettingKey = 'structurizerPrompt' | 'moverPrompt' | 'taggerPrompt' | 'metaPrompt' | 'translationPrompt' | 'furiganaPrompt';
 
 type MergeDraftResult = Awaited<ReturnType<AiAssistantSuite['generateMergeDraft']>>;
 
+export interface PromptEditOptions {
+    /** Text to start from instead of the prompt in use (the merged draft). */
+    initial?: string;
+    /** Record the current default as the prompt's base on save. */
+    rebase?: boolean;
+    onSaved?: () => void;
+}
+
 export class PromptEditModal extends GlassModal {
     plugin: AiAssistantSuite;
-    settingName: PromptSettingKey;
+    settingName: PromptKey;
     title: string;
-    saved: boolean;
+    options: PromptEditOptions;
+    draft: string;
     isPreviewMode: boolean;
     contentContainer!: HTMLElement;
     editContainer!: HTMLElement;
@@ -22,12 +30,14 @@ export class PromptEditModal extends GlassModal {
     previewContent!: HTMLElement;
     textArea!: TextAreaComponent;
 
-    constructor(app: App, plugin: AiAssistantSuite, settingName: PromptSettingKey, title: string) {
+    constructor(app: App, plugin: AiAssistantSuite, settingName: PromptKey, title: string, options: PromptEditOptions = {}) {
         super(app);
         this.plugin = plugin;
         this.settingName = settingName;
         this.title = title;
-        this.saved = false;
+        this.options = options;
+        // 改的是草稿，点“保存”才写进设置；取消不留半截改动
+        this.draft = options.initial ?? plugin.promptSetting(settingName);
         this.isPreviewMode = false;
     }
 
@@ -73,9 +83,15 @@ export class PromptEditModal extends GlassModal {
             cls: 'mod-cta'
         });
         saveBtn.addEventListener('click', () => void (async () => {
-            if (this.saved) {
-                await this.plugin.saveSettings();
+            if (hasConflictMarks(this.draft)) {
+                new Notice(tr('还有 <<<<<<< 和 >>>>>>> 标出的段落：选好保留哪段并删掉标记后再保存。', 'Some sections are still marked with <<<<<<< and >>>>>>>. Choose what to keep and remove the marks, then save.'), 6000);
+                return;
+            }
+            const changed = this.draft !== this.plugin.promptSetting(this.settingName) || this.options.rebase;
+            if (changed) {
+                await this.plugin.savePrompt(this.settingName, this.draft, this.options.rebase);
                 new Notice(tr('Prompt 已保存!', 'Prompt saved.'));
+                this.options.onSaved?.();
             }
             this.close();
         })());
@@ -90,10 +106,9 @@ export class PromptEditModal extends GlassModal {
         const setting = new Setting(this.editContainer);
         setting.addTextArea(text => {
             this.textArea = text;
-            text.setValue(this.plugin.promptSetting(this.settingName))
+            text.setValue(this.draft)
                 .onChange(value => {
-                    this.plugin.settings[this.settingName] = value;
-                    this.saved = true;
+                    this.draft = value;
                     // 如果在预览模式，实时更新预览
                     if (this.isPreviewMode) {
                         this.updatePreview(value);
@@ -117,7 +132,7 @@ export class PromptEditModal extends GlassModal {
     showPreview() {
         this.editContainer.hide();
         this.previewContainer.show();
-        this.updatePreview(this.plugin.promptSetting(this.settingName));
+        this.updatePreview(this.draft);
     }
 
     showEdit() {
@@ -146,12 +161,110 @@ export class PromptEditModal extends GlassModal {
     }
 }
 
+// 一列行级差异：未改的长段折起来，点开看全文
+export function renderPromptDiff(parent: HTMLElement, lines: DiffLine[]): HTMLElement {
+    const box = parent.createDiv({ cls: 'ai-assistant-prompt-diff' });
+    const CONTEXT = 2;
+    const row = (line: DiffLine, into: HTMLElement = box) => {
+        const el = into.createDiv({ cls: `ai-assistant-diff-line is-${line.type}` });
+        el.createSpan({ cls: 'ai-assistant-diff-sign', text: line.type === 'add' ? '+' : line.type === 'del' ? '−' : '' });
+        el.createSpan({ cls: 'ai-assistant-diff-text', text: line.text || ' ' });
+    };
+    let i = 0;
+    while (i < lines.length) {
+        if (lines[i].type !== 'same') { row(lines[i++]); continue; }
+        let j = i;
+        while (j < lines.length && lines[j].type === 'same') j++;
+        const run = lines.slice(i, j);
+        const head = i === 0 ? 0 : CONTEXT, tail = j === lines.length ? 0 : CONTEXT;
+        if (run.length <= head + tail + 1) run.forEach(line => row(line));
+        else {
+            run.slice(0, head).forEach(line => row(line));
+            const hidden = run.slice(head, run.length - tail);
+            // 不用 <button>：主题和片段会把按钮画成药丸，这里只要一行安静的提示
+            const fold = box.createDiv({ cls: 'ai-assistant-diff-fold', text: tr(`${hidden.length} 行未改`, `${hidden.length} unchanged lines`), attr: { role: 'button', tabindex: '0' } });
+            const hiddenBox = box.createDiv();
+            hidden.forEach(line => row(line, hiddenBox));
+            hiddenBox.hide();
+            const open = () => { hiddenBox.show(); fold.remove(); };
+            fold.addEventListener('click', open);
+            fold.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
+            run.slice(run.length - tail).forEach(line => row(line));
+        }
+        i = j;
+    }
+    return box;
+}
 
+// 内置提示词对比：默认更新了就左右两栏（你的改动／新默认的改动，都对着旧默认），否则一栏（当前默认 → 你的文本）
+export class PromptCompareModal extends GlassModal {
+    plugin: AiAssistantSuite;
+    key: PromptKey;
+    name: string;
+    onChanged: () => void;
 
+    constructor(app: App, plugin: AiAssistantSuite, key: PromptKey, name: string, onChanged: () => void) {
+        super(app);
+        this.plugin = plugin;
+        this.key = key;
+        this.name = name;
+        this.onChanged = onChanged;
+    }
 
+    onOpen() {
+        const state = this.plugin.promptState(this.key);
+        const { contentEl, modalEl } = this;
+        modalEl.addClass('prompt-compare-modal');
+        if (state.status === 'updated') modalEl.addClass('is-split');
+        contentEl.createEl('h2', { text: this.name });
+        const done = async (work: () => Promise<void>) => {
+            await work();
+            this.onChanged();
+            this.close();
+        };
 
+        if (state.status === 'updated' && state.base !== undefined) {
+            const grid = contentEl.createDiv({ cls: 'ai-assistant-prompt-compare' });
+            const mine = grid.createDiv({ cls: 'ai-assistant-prompt-column' });
+            mine.createDiv({ cls: 'ai-assistant-prompt-column-title', text: tr('你的改动', 'Your changes') });
+            renderPromptDiff(mine, diffLines(state.base, state.text));
+            const theirs = grid.createDiv({ cls: 'ai-assistant-prompt-column' });
+            theirs.createDiv({ cls: 'ai-assistant-prompt-column-title', text: tr('新默认的改动', 'Changes in the new default') });
+            renderPromptDiff(theirs, diffLines(state.base, state.current));
+        } else {
+            const column = contentEl.createDiv({ cls: 'ai-assistant-prompt-column' });
+            column.createDiv({ cls: 'ai-assistant-prompt-column-title', text: tr('当前默认 → 你的文本', 'Current default → your text') });
+            renderPromptDiff(column, diffLines(state.current, state.text));
+        }
 
+        const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
+        const replace = state.status === 'updated' ? tr('换成新默认（替换你的文本）', 'Use new default (replaces your text)') : tr('恢复默认（替换你的文本）', 'Use default (replaces your text)');
+        buttons.createEl('button', { cls: 'mod-warning', text: replace })
+            .addEventListener('click', () => void done(() => this.plugin.resetPrompt(this.key)));
+        if (state.status === 'updated') {
+            buttons.createEl('button', { text: tr('编辑合并稿', 'Edit merged') }).addEventListener('click', () => {
+                const merged = this.plugin.mergedPromptDraft(this.key);
+                this.close();
+                new PromptEditModal(this.app, this.plugin, this.key, this.name, { initial: merged.text, rebase: true, onSaved: this.onChanged }).open();
+            });
+        } else {
+            buttons.createEl('button', { text: tr('编辑', 'Edit') }).addEventListener('click', () => {
+                this.close();
+                new PromptEditModal(this.app, this.plugin, this.key, this.name, { onSaved: this.onChanged }).open();
+            });
+        }
+        if (state.status === 'custom') {
+            buttons.createEl('button', { cls: 'mod-cta', text: tr('完成', 'Done') }).addEventListener('click', () => this.close());
+        } else {
+            buttons.createEl('button', { cls: 'mod-cta', text: tr('保留我的', 'Keep mine') })
+                .addEventListener('click', () => void done(() => this.plugin.keepMyPrompt(this.key)));
+        }
+    }
 
+    onClose() {
+        this.contentEl.empty();
+    }
+}
 
 // 批量文件选择模态框
 export class BatchFileSelectionModal extends GlassModal {
