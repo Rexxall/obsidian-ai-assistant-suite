@@ -93,7 +93,7 @@ Leave the address empty to use the official one; a base URL such as `https://api
 <details>
 <summary><b>Language and themes</b></summary>
 
-Every part of the interface, including errors and empty states, follows Obsidian's language: Chinese, or English for every other language. The prompts sent to the model are editable in settings.
+Every part of the interface, including errors and empty states, follows Obsidian's language: Chinese, or English for every other language. The prompts sent to the model are editable in settings. An edited prompt stays yours when an update improves the default: settings mark it *Default updated* and show your changes beside the new default, and you choose to keep yours, take the new one or edit a merge.
 
 Colours come from your theme's variables and the styles apply only inside the plugin's views.
 

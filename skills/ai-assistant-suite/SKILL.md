@@ -62,6 +62,8 @@ merged-at: 2026-05-12
 
 The settings UI exchanges a JSON object in `ai-assistant-suite-settings.json`. For example, `{"customActions":[]}` describes an empty custom-action list. Import merges with defaults and can replace existing configuration, so use a reviewed settings export for a real import. An older results-export format may already exist in the vault as `ai-assistant-export-2026-05-12.json` with `exportTime`, `version`, `history` and model names in `settings`. Read this as a historical result. Current command discovery exposes no results-export command.
 
+Built-in prompts (`structurizerPrompt`, `moverPrompt`, `taggerPrompt`, `metaPrompt`, `translationPrompt`, `furiganaPrompt`) are stored only when edited; a missing key means the current default. `promptBases` records the default each edit started from. When a release changes that default, the edited text stays in use and **Settings → Actions and prompts** marks it *Default updated* with a side-by-side compare. Leave the choice of keeping, replacing or merging to the user; never overwrite an edited prompt or its base on their behalf.
+
 ## Safety
 
 Confirm which notes may be sent to the selected model, and obtain approval before applying, moving, renaming or creating notes. Check a custom action’s output mode before invoking it: `append` and `new-note` write directly. Undo acts on the latest recorded change, which may concern another file. Never delete user notes or inspect, set or export credentials through `data.json` or secret storage.
