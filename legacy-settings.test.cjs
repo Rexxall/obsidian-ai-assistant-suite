@@ -90,3 +90,10 @@ test('a key that cannot be read stays in the settings instead of being dropped',
  try{await f.p.loadSettings();}finally{console.error=errors;}
  assert.equal(f.p.settings.apiConfigs[0].apiKey,'__ENC__:ai-assistant-suite:broken');assert.equal(f.storage.map.size,0);
 });
+test('importing an old backup keeps this vault’s own records and adds only the ones it lacks',async()=>{
+ const mine=[{action:'标签',fileId:'id-2',fileName:'Note B',filePath:'B.md',timestamp:2}];
+ const f=load({processingHistory:mine});await f.p.loadSettings();
+ const merged=f.p.mergeImportedSettings({processingHistory:[...history,mine[0]],mergeDrafts:[]});
+ assert.deepEqual(plain(merged.processingHistory).map(h=>h.fileId),['id-2','id-1']);
+ assert.deepEqual(plain(merged.mergeDrafts),[]);
+});
