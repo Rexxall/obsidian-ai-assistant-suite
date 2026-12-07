@@ -591,6 +591,76 @@
     flex-grow: 1;
 }
 
+/* Tag suggestions: tags the vault already uses (solid, chosen by default, with how many notes use
+   them) and new tags (dashed, not chosen); a new tag can be swapped for a close library tag. */
+.ai-assistant-tag-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+.ai-assistant-tag-group-label {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+}
+.ai-assistant-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ai-assistant-tag-new-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    min-width: 0;
+}
+button.ai-assistant-tag-chip:not(.clickable-icon) {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    max-width: 100%;
+    height: auto;
+    padding: 3px 10px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-align: left;
+    cursor: pointer;
+}
+button.ai-assistant-tag-chip.is-new:not(.clickable-icon) {
+    border-style: dashed;
+}
+button.ai-assistant-tag-chip[aria-pressed="true"]:not(.clickable-icon) {
+    border-color: var(--interactive-accent);
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+.ai-assistant-tag-count {
+    color: var(--text-faint);
+    font-size: var(--font-ui-smaller);
+    font-variant-numeric: tabular-nums;
+}
+button.ai-assistant-tag-near:not(.clickable-icon) {
+    height: auto;
+    padding: 2px 6px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-accent);
+    font-size: var(--font-ui-smaller);
+    cursor: pointer;
+}
+button.ai-assistant-tag-near:not(.clickable-icon):hover {
+    text-decoration: underline;
+}
+
 /* Card Content for Meta */
 .ai-assistant-meta-section {
     margin-bottom: 16px;
