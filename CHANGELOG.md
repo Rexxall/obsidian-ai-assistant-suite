@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0 — unreleased
+
+- **Your edited prompts survive updates.** When you have changed a built-in prompt and a new version of the plugin ships a new default for it, your text is kept and settings mark the prompt *Default updated*. *Compare* shows your changes and the new default's changes side by side; then *Use new default* (replaces your text), *Edit merged* (a draft that combines both, with any clash marked for you to settle) or *Keep mine*. A prompt you edited without a newer default can be compared with the default too.
+- Dialogs set their own text colour, so dark themes no longer leave dark text on a dark background (the batch file picker was the worst case).
+
 ## 1.10.0 — 2026-12-03
 
 - **See what tidying changed, change by change:** the review compares the tidied text with the original one change at a time, old above new, and you choose which changes to use. Property, blank-line and table changes are shown plainly; once text is written the compare locks, and text with no change chosen is left alone.
