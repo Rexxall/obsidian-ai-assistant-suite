@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.11.0 — unreleased
+## 1.11.0 — 2026-12-08
 
 - **Your edited prompts survive updates.** When you have changed a built-in prompt and a new version of the plugin ships a new default for it, your text is kept and settings mark the prompt *Default updated*. *Compare* shows your changes and the new default's changes side by side; then *Use new default* (replaces your text), *Edit merged* (a draft that combines both, with any clash marked for you to settle) or *Keep mine*. A prompt you edited without a newer default can be compared with the default too.
 - Dialogs set their own text colour, so dark themes no longer leave dark text on a dark background (the batch file picker was the worst case).
