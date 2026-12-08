@@ -2,6 +2,7 @@ import { Notice, ItemView, MarkdownRenderer, Menu, setIcon } from 'obsidian';
 import type { App, EventRef, TAbstractFile, TFile, TFolder, WorkspaceLeaf } from 'obsidian';
 import { ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, GlassFuzzySuggestModal, GlassModal, confirmAction, historyActionLabel, isChineseInterface, tr } from './shared';
 import { BatchProcessingModal, FolderSelectionModal } from './file-modals';
+import { addTagsLabel, closestExistingTag, initialTagSelection } from './tag-groups';
 import type AiAssistantSuite from './main';
 import type { AssistantSession, FolderSuggestion, HistoryItem, NoteDraft, NoteGroup, NoteMeta, NoteParts, NoteSuggestions, OneClickActions, StyleProposal, TagSuggestion, Task } from './types';
 
@@ -1225,30 +1226,79 @@ export class AssistantView extends ItemView {
         })());
     }
 
-    renderOneClickTaggerSection(container: HTMLElement, task: Task & { tags: TagSuggestion[] }) {
-        container.addClass('ai-assistant-tagger-list');
-        const selectedTags = new Set();
-
-        task.tags.forEach(suggestion => {
-            const itemEl = container.createDiv({ cls: "ai-assistant-tagger-item" });
-            const checkbox = itemEl.createEl("input", { type: "checkbox" });
-            checkbox.id = `one-click-tag-checkbox-${task.id}-${suggestion.final}`;
-            const label = itemEl.createEl("label", { text: suggestion.display });
-            label.setAttribute("for", checkbox.id);
-
-            if (suggestion.is_new) {
-                label.addClass('ai-assistant-u-accent');
-                label.setAttribute('title', tr('新建议的标签', 'Newly suggested tags'));
-            }
-
-            checkbox.addEventListener("change", () => {
-                if (checkbox.checked) selectedTags.add(suggestion.final);
-                else selectedTags.delete(suggestion.final);
+    /**
+     * Suggested tags in two groups: tags the vault already uses (with how many notes use them; chosen
+     * at first only if *Pre-select existing tags* is on) and new tags (dashed, never chosen at first).
+     * A new tag that probably means a tag already in the vault, and not listed above, shows it; one
+     * click takes the existing tag instead. Returns the chosen tags, kept up to
+     * date as the reader toggles chips; `onChange` runs after every change.
+     */
+    renderTagChoices(container: HTMLElement, suggestions: TagSuggestion[], onChange: () => void = () => {}): Set<string> {
+        container.addClass('ai-assistant-tag-choices');
+        const counts = new Map<string, number>();
+        for (const [tag, count] of Object.entries(this.plugin.app.metadataCache.getTags() || {})) {
+            counts.set(tag.replace(/^#/, ''), count);
+        }
+        const library = [...counts.keys()];
+        const selected = initialTagSelection(suggestions, !!this.plugin.settings.taggerPreselectExisting);
+        const known = suggestions.filter(s => !s.is_new);
+        const shown = new Set(known.map(s => s.final));
+        const fresh = suggestions.filter(s => s.is_new);
+        const chip = (list: HTMLElement, tag: string, isNew: boolean) => {
+            const button = list.createEl('button', {
+                cls: `ai-assistant-tag-chip${isNew ? ' is-new' : ''}`,
+                attr: { type: 'button', 'aria-pressed': String(selected.has(tag)) },
             });
-        });
+            button.createSpan({ text: isNew ? `+ ${tag}` : tag });
+            const used = counts.get(tag);
+            if (!isNew && used) button.createSpan({ cls: 'ai-assistant-tag-count', text: String(used) });
+            button.addEventListener('click', () => {
+                const on = button.getAttribute('aria-pressed') !== 'true';
+                button.setAttribute('aria-pressed', String(on));
+                if (on) selected.add(tag);
+                else selected.delete(tag);
+                onChange();
+            });
+            return button;
+        };
+        const group = (label: string, items: TagSuggestion[], isNew: boolean) => {
+            if (!items.length) return;
+            container.createDiv({ cls: 'ai-assistant-tag-group-label', text: label });
+            const list = container.createDiv({ cls: 'ai-assistant-tag-list' });
+            for (const suggestion of items) {
+                const row = isNew ? list.createDiv({ cls: 'ai-assistant-tag-new-row' }) : list;
+                const button = chip(row, suggestion.final, isNew);
+                const near = isNew ? closestExistingTag(suggestion.final, library) : undefined;
+                if (!near || shown.has(near)) continue;
+                const swap = row.createEl('button', {
+                    cls: 'ai-assistant-tag-near',
+                    text: `≈ ${near}`,
+                    attr: { type: 'button', title: tr(`改用库里已有的 #${near}`, `Use #${near}, already in the vault`), 'aria-label': tr(`改用库里已有的 #${near}`, `Use #${near}, already in the vault`) },
+                });
+                swap.addEventListener('click', () => {
+                    selected.delete(suggestion.final);
+                    selected.add(near);
+                    button.remove();
+                    swap.remove();
+                    const kept = chip(row, near, false);
+                    kept.addClass('is-swapped');
+                    onChange();
+                });
+            }
+        };
+        group(tr('库里已有', 'Already in the vault'), known, false);
+        group(tr('新建', 'New'), fresh, true);
+        return selected;
+    }
+
+    renderOneClickTaggerSection(container: HTMLElement, task: Task & { tags: TagSuggestion[] }) {
+        let sync = () => {};
+        const selectedTags = this.renderTagChoices(container, task.tags, () => sync());
 
         const buttonContainer = container.createDiv({ cls: "ai-assistant-button-container" });
-        const confirmButton = buttonContainer.createEl("button", { text: tr("添加选中标签", 'Add selected tags'), cls: "mod-cta" });
+        const confirmButton = buttonContainer.createEl("button", { cls: "mod-cta" });
+        sync = () => { confirmButton.setText(addTagsLabel(selectedTags.size, isChineseInterface())); confirmButton.disabled = selectedTags.size === 0; };
+        sync();
 
         confirmButton.addEventListener("click", () => void (async () => {
             if (selectedTags.size === 0) return new Notice(tr("没有选择任何标签。", 'No tags selected.'));
@@ -1458,29 +1508,13 @@ export class AssistantView extends ItemView {
         // A tagger task carries a tag list and its note.
         const suggestions = task.content.suggestions as TagSuggestion[];
         const file = task.content.file!;
-        const listEl = card.createDiv({ cls: "ai-assistant-tagger-list" });
-        const selectedTags = new Set();
-
-        suggestions.forEach(suggestion => {
-            const itemEl = listEl.createDiv({ cls: "ai-assistant-tagger-item" });
-            const checkbox = itemEl.createEl("input", { type: "checkbox" });
-            checkbox.id = `tag-checkbox-${task.id}-${suggestion.final}`;
-            const label = itemEl.createEl("label", { text: suggestion.display });
-            label.setAttribute("for", checkbox.id);
-
-            if (suggestion.is_new) {
-                label.addClass('ai-assistant-u-accent');
-                label.setAttribute('title', tr('新建议的标签', 'Newly suggested tags'));
-            }
-
-            checkbox.addEventListener("change", () => {
-                if (checkbox.checked) selectedTags.add(suggestion.final);
-                else selectedTags.delete(suggestion.final);
-            });
-        });
+        let sync = () => {};
+        const selectedTags = this.renderTagChoices(card.createDiv(), suggestions, () => sync());
 
         const buttonContainer = card.createDiv({ cls: "ai-assistant-button-container" });
-        const confirmButton = buttonContainer.createEl("button", { text: tr("添加选中标签", 'Add selected tags'), cls: "mod-cta" });
+        const confirmButton = buttonContainer.createEl("button", { cls: "mod-cta" });
+        sync = () => { confirmButton.setText(addTagsLabel(selectedTags.size, isChineseInterface())); confirmButton.disabled = selectedTags.size === 0; };
+        sync();
         const cancelButton = buttonContainer.createEl("button", { text: tr("取消", 'Cancel') });
 
         cancelButton.addEventListener("click", () => this.removeTask(task.id));

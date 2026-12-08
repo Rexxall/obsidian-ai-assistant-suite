@@ -403,11 +403,14 @@ class AiAssistantSuite extends Plugin {
                 return config;
             }) as ApiConfig[];
         }
-        // 导出的设置不带这库自己的记录（处理记录、合并草稿、撤销）；导入时留着本库的，不清掉
+        // 这库自己的记录（处理记录、合并草稿、撤销）：本库的全部留着，旧备份里本库没有的才补进来，不整份替换
         const local = this.settings as Partial<Settings>;
         for (const key of ['processingHistory', 'mergeDrafts', 'rollbackHistory', 'rollbackRedoHistory'] as const) {
             const incoming = at(importedSettings, key);
-            if (!Array.isArray(incoming) || incoming.length === 0) (merged as unknown as Record<string, unknown>)[key] = local[key] ?? merged[key];
+            const own = (local[key] ?? []) as unknown[];
+            const seen = new Set(own.map((entry) => JSON.stringify(entry)));
+            const extra = Array.isArray(incoming) ? (incoming as unknown[]).filter((entry) => !seen.has(JSON.stringify(entry))) : [];
+            (merged as unknown as Record<string, unknown>)[key] = [...own, ...extra];
         }
         return merged;
     }

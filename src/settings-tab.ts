@@ -1,7 +1,7 @@
 import { Notice, Platform, PluginSettingTab, SettingPage, Setting, setIcon } from 'obsidian';
 import type { App, SettingDefinitionItem } from 'obsidian';
 import { renderAiSettings } from './vendor/rex-ai-kit/settingsUI';
-import { DEFAULT_SETTINGS, aiLang, confirmAction, defaultModelOf, isLoopbackUrl, providerLabel, providerOf, slotOf, tr } from './shared';
+import { DEFAULT_SETTINGS, aiLang, confirmAction, isResultsExport, isSettingsBackup, defaultModelOf, isLoopbackUrl, providerLabel, providerOf, slotOf, tr } from './shared';
 import { PromptCompareModal, PromptEditModal } from './modals';
 import type { PromptKey } from './prompt-versions';
 import { at } from './vendor/rex-ai-kit/json';
@@ -422,6 +422,16 @@ export class AiAssistantSettingTab extends PluginSettingTab {
                 }));
 
         new Setting(containerEl)
+            .setName(tr('预先勾选库里已有的标签', 'Pre-select existing tags'))
+            .setDesc(tr('打开后，建议中库里已有的标签一出现就勾上；新标签总要自己点。', 'When on, suggested tags already in the vault start selected; new tags are never selected for you.'))
+            .addToggle(toggle => toggle
+                .setValue(!!this.plugin.settings.taggerPreselectExisting)
+                .onChange(async (value) => {
+                    this.plugin.settings.taggerPreselectExisting = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(containerEl)
             .setName(tr('允许的标签根', 'Allowed tag roots'))
             .setDesc(tr('每行一个。不以这些根开头的标签不会出现；留空不限。', 'One per line. Tags outside these roots are dropped; leave empty for no limit.'))
             .addTextArea(text => text
@@ -811,9 +821,13 @@ export class AiAssistantSettingTab extends PluginSettingTab {
                 const text = await file.text();
                 const importedSettings: unknown = JSON.parse(text);
 
-                // 验证导入的设置
-                if (typeof importedSettings !== 'object') {
-                    throw new Error(tr('无效的设置文件格式', 'Invalid settings file'));
+                // 验证导入的设置：处理结果导出或别的 JSON 不当设置读，免得把现有设置重置成默认值
+                if (!isSettingsBackup(importedSettings)) {
+                    throw new Error(
+                        isResultsExport(importedSettings)
+                            ? tr('这是“导出处理结果”生成的文件，不是设置备份。请选“导出设置”生成的文件。', 'This file is a results export, not a settings backup. Pick a file made by “Export settings”.')
+                            : tr('这不是本插件的设置备份，设置没有改动。', 'This is not a settings backup of this plugin; nothing was changed.'),
+                    );
                 }
 
                 // 合并设置（保留默认值），且不让 [REDACTED] 覆盖已保存密钥

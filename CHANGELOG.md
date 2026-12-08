@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Tag suggestions in two groups:** *Suggest tags for the current note* lists tags your vault already uses (with how many notes use each) apart from new ones, and puts the closest existing tag next to a new tag — `launch` shows `≈ project/launch`, and one click uses that instead. Nothing starts selected; *Settings → Tag suggestions → Pre-select existing tags* selects the existing ones for you. New tags are never selected for you. The add button says how many tags it will add and stays off until you choose one.
+- **Importing an old backup keeps this vault's records:** processing history, merge drafts and undo records already here stay; the backup only adds what this vault does not have.
+- **A results export is refused as settings:** picking the file made by *Export results* in *Import settings* says which file to pick and changes nothing, instead of resetting settings to their defaults.
+
 ## 1.11.0 — 2026-12-08
 
 - **Your edited prompts survive updates.** When you have changed a built-in prompt and a new version of the plugin ships a new default for it, your text is kept and settings mark the prompt *Default updated*. *Compare* shows your changes and the new default's changes side by side; then *Use new default* (replaces your text), *Edit merged* (a draft that combines both, with any clash marked for you to settle) or *Keep mine*. A prompt you edited without a newer default can be compared with the default too.

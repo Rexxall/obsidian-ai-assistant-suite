@@ -82,6 +82,7 @@ export interface Settings {
     taggerExistingOnly: boolean;
     taggerAllowedRoots: string;
     taggerDropParentTags: boolean;
+    taggerPreselectExisting: boolean;
     taggerEnableTranslation: boolean;
     taggerTranslationTargetLanguage: string;
     taggerTranslationMinLength: number;

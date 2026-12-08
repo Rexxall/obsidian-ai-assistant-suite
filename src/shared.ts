@@ -563,6 +563,8 @@ export const DEFAULT_SETTINGS: Settings = {
     taggerAllowedRoots: '',
     // 父标签和子标签不同时出现，只留子标签
     taggerDropParentTags: false,
+    // 建议卡里库里已有的标签是否预先勾上；默认不勾，用户自己点才加
+    taggerPreselectExisting: false,
     // 把过长的英文标签翻成短的中文标签；英文界面下默认不翻
     taggerEnableTranslation: isChineseInterface(),
     taggerTranslationTargetLanguage: tr('中文', 'English'),
@@ -691,4 +693,21 @@ export function historyActionLabel(action: string | null | undefined): string {
     const tags = /^(?:添加(\d+)个标签|Add (\d+) tags)$/.exec(text);
     if (tags) { const n = tags[1] || tags[2]; return tr(`添加${n}个标签`, `Add ${n} tags`); }
     return text || tr('整理', 'Tidy');
+}
+
+/**
+ * Whether a JSON file is a settings backup of this plugin: it must carry at least one settings
+ * field. A results export (exportTime + history) or any other JSON is refused rather than resetting
+ * the settings to their defaults.
+ */
+export function isSettingsBackup(data: unknown): boolean {
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) return false;
+    const record = data as Record<string, unknown>;
+    if ('exportTime' in record && 'history' in record && !('apiConfigs' in record)) return false;
+    return Object.keys(DEFAULT_SETTINGS).some((key) => key in record);
+}
+
+/** Whether a JSON file is a results export ("Export results"), often picked by mistake. */
+export function isResultsExport(data: unknown): boolean {
+    return typeof data === 'object' && data !== null && 'exportTime' in data && 'history' in data;
 }
