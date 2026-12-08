@@ -40,6 +40,8 @@ Ask an AI to suggest a title, summary, tags, a folder and tidier text for the no
 3. **Review and apply** opens the checklist. Only ticked rows are written; if the note changed while you were reviewing, nothing is written and you are asked to generate again.
 4. Every applied note can be undone. For a folder, run a batch and review the results one note at a time.
 
+*Suggest tags for the current note* lists the tags your vault already uses apart from new ones, and puts the closest existing tag next to each new tag. Nothing starts ticked; turn on *Pre-select existing tags* in settings to have the existing ones ticked for you.
+
 ![A tidied preview of a meeting note on the left and the assistant's suggestions on the right](docs/screenshots/hero.png)
 
 *Left: the tidied note, not written yet. Right: suggestions you can edit or remove.*

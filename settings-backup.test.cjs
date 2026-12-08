@@ -7,3 +7,7 @@ test('a results export or any other JSON is not taken for a settings backup',()=
  assert.equal(isSettingsBackup({hello:1}),false);assert.equal(isSettingsBackup([]),false);assert.equal(isSettingsBackup(null),false);
  assert.equal(isSettingsBackup({apiConfigs:[],taggerPrompt:'x'}),true);
 });
+test('existing tags are not pre-selected unless the reader turns it on',()=>{
+ const {DEFAULT_SETTINGS}=load('src/shared.ts');
+ assert.equal(DEFAULT_SETTINGS.taggerPreselectExisting,false);
+});

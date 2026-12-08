@@ -563,6 +563,8 @@ export const DEFAULT_SETTINGS: Settings = {
     taggerAllowedRoots: '',
     // 父标签和子标签不同时出现，只留子标签
     taggerDropParentTags: false,
+    // 建议卡里库里已有的标签是否预先勾上；默认不勾，用户自己点才加
+    taggerPreselectExisting: false,
     // 把过长的英文标签翻成短的中文标签；英文界面下默认不翻
     taggerEnableTranslation: isChineseInterface(),
     taggerTranslationTargetLanguage: tr('中文', 'English'),

@@ -1,4 +1,15 @@
 /**
+ * The tags chosen when the suggestion card first shows. New tags start unchosen; tags already in
+ * the vault start chosen only when the reader turned that on in settings.
+ */
+export function initialTagSelection(
+    suggestions: readonly { final: string; is_new: boolean }[],
+    preselectExisting: boolean,
+): Set<string> {
+    return new Set(preselectExisting ? suggestions.filter((s) => !s.is_new).map((s) => s.final) : []);
+}
+
+/**
  * A tag already in the vault that a newly suggested tag probably means: the same last segment
  * ("project/launch" ~ "launch"), the same words in another order or case, or a near spelling.
  * Offered next to the new tag so the vault does not grow a second word for the same thing.

@@ -2,7 +2,7 @@ import { Notice, ItemView, MarkdownRenderer, Menu, setIcon } from 'obsidian';
 import type { App, EventRef, TAbstractFile, TFile, TFolder, WorkspaceLeaf } from 'obsidian';
 import { ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, GlassFuzzySuggestModal, GlassModal, confirmAction, historyActionLabel, isChineseInterface, tr } from './shared';
 import { BatchProcessingModal, FolderSelectionModal } from './file-modals';
-import { closestExistingTag } from './tag-groups';
+import { closestExistingTag, initialTagSelection } from './tag-groups';
 import type AiAssistantSuite from './main';
 import type { AssistantSession, FolderSuggestion, HistoryItem, NoteDraft, NoteGroup, NoteMeta, NoteParts, NoteSuggestions, OneClickActions, StyleProposal, TagSuggestion, Task } from './types';
 
@@ -1227,9 +1227,10 @@ export class AssistantView extends ItemView {
     }
 
     /**
-     * Suggested tags in two groups: tags the vault already uses (with how many notes use them, chosen
-     * by default) and new tags (dashed, not chosen). A new tag that probably means a tag already in
-     * the vault shows it; one click takes the existing tag instead. Returns the chosen tags, kept up to
+     * Suggested tags in two groups: tags the vault already uses (with how many notes use them; chosen
+     * at first only if *Pre-select existing tags* is on) and new tags (dashed, never chosen at first).
+     * A new tag that probably means a tag already in the vault, and not listed above, shows it; one
+     * click takes the existing tag instead. Returns the chosen tags, kept up to
      * date as the reader toggles chips.
      */
     renderTagChoices(container: HTMLElement, suggestions: TagSuggestion[]): Set<string> {
@@ -1239,18 +1240,18 @@ export class AssistantView extends ItemView {
             counts.set(tag.replace(/^#/, ''), count);
         }
         const library = [...counts.keys()];
-        const selected = new Set<string>();
+        const selected = initialTagSelection(suggestions, !!this.plugin.settings.taggerPreselectExisting);
         const known = suggestions.filter(s => !s.is_new);
+        const shown = new Set(known.map(s => s.final));
         const fresh = suggestions.filter(s => s.is_new);
         const chip = (list: HTMLElement, tag: string, isNew: boolean) => {
             const button = list.createEl('button', {
                 cls: `ai-assistant-tag-chip${isNew ? ' is-new' : ''}`,
-                attr: { type: 'button', 'aria-pressed': String(!isNew) },
+                attr: { type: 'button', 'aria-pressed': String(selected.has(tag)) },
             });
             button.createSpan({ text: isNew ? `+ ${tag}` : tag });
             const used = counts.get(tag);
             if (!isNew && used) button.createSpan({ cls: 'ai-assistant-tag-count', text: String(used) });
-            if (!isNew) selected.add(tag);
             button.addEventListener('click', () => {
                 const on = button.getAttribute('aria-pressed') !== 'true';
                 button.setAttribute('aria-pressed', String(on));
@@ -1267,7 +1268,7 @@ export class AssistantView extends ItemView {
                 const row = isNew ? list.createDiv({ cls: 'ai-assistant-tag-new-row' }) : list;
                 const button = chip(row, suggestion.final, isNew);
                 const near = isNew ? closestExistingTag(suggestion.final, library) : undefined;
-                if (!near || selected.has(near)) continue;
+                if (!near || shown.has(near)) continue;
                 const swap = row.createEl('button', {
                     cls: 'ai-assistant-tag-near',
                     text: `≈ ${near}`,

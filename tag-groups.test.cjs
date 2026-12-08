@@ -9,3 +9,12 @@ test('a new tag is tied to the library tag it most likely means',()=>{
  assert.equal(closestExistingTag('hiring',lib),undefined);
  assert.equal(closestExistingTag('ai',lib),undefined);
 });
+const {initialTagSelection}=load('src/tag-groups.ts');
+const sample=[{final:'project/launch',is_new:false},{final:'meeting',is_new:false},{final:'hiring',is_new:true}];
+test('by default no suggested tag starts chosen, not even ones already in the vault',()=>{
+ assert.deepEqual([...initialTagSelection(sample,false)],[]);
+});
+test('with pre-select on, only tags already in the vault start chosen; new tags never do',()=>{
+ assert.deepEqual([...initialTagSelection(sample,true)].sort(),['meeting','project/launch']);
+ assert.deepEqual([...initialTagSelection([{final:'hiring',is_new:true}],true)],[]);
+});
