@@ -18,3 +18,8 @@ test('with pre-select on, only tags already in the vault start chosen; new tags 
  assert.deepEqual([...initialTagSelection(sample,true)].sort(),['meeting','project/launch']);
  assert.deepEqual([...initialTagSelection([{final:'hiring',is_new:true}],true)],[]);
 });
+const {addTagsLabel}=load('src/tag-groups.ts');
+test('the add button says how many tags it will add',()=>{
+ assert.equal(addTagsLabel(0,true),'添加选中标签');assert.equal(addTagsLabel(3,true),'添加 3 个标签');
+ assert.equal(addTagsLabel(1,false),'Add 1 tag');assert.equal(addTagsLabel(2,false),'Add 2 tags');assert.equal(addTagsLabel(0,false),'Add selected tags');
+});

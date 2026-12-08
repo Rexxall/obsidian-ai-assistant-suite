@@ -423,7 +423,7 @@ export class AiAssistantSettingTab extends PluginSettingTab {
 
         new Setting(containerEl)
             .setName(tr('预先勾选库里已有的标签', 'Pre-select existing tags'))
-            .setDesc(tr('打开后，建议里库里已有的标签一出现就是勾选的；新标签总要自己点。', 'When on, suggested tags already in the vault start selected; new tags are never selected for you.'))
+            .setDesc(tr('打开后，建议中库里已有的标签一出现就勾上；新标签总要自己点。', 'When on, suggested tags already in the vault start selected; new tags are never selected for you.'))
             .addToggle(toggle => toggle
                 .setValue(!!this.plugin.settings.taggerPreselectExisting)
                 .onChange(async (value) => {

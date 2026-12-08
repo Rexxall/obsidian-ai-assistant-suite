@@ -14,6 +14,12 @@ export function initialTagSelection(
  * ("project/launch" ~ "launch"), the same words in another order or case, or a near spelling.
  * Offered next to the new tag so the vault does not grow a second word for the same thing.
  */
+/** The add button's label: how many tags it will add, or the plain label when none is chosen. */
+export function addTagsLabel(count: number, chinese: boolean): string {
+    if (chinese) return count ? `添加 ${count} 个标签` : '添加选中标签';
+    return count ? `Add ${count} tag${count === 1 ? '' : 's'}` : 'Add selected tags';
+}
+
 export function closestExistingTag(tag: string, existing: readonly string[]): string | undefined {
     const norm = (value: string) => value.toLowerCase().replace(/[-_\s]+/g, '');
     const leaf = (value: string) => norm(value.split('/').pop() ?? value);

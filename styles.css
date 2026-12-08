@@ -591,8 +591,8 @@
     flex-grow: 1;
 }
 
-/* Tag suggestions: tags the vault already uses (solid, chosen by default, with how many notes use
-   them) and new tags (dashed, not chosen); a new tag can be swapped for a close library tag. */
+/* Tag suggestions: tags the vault already uses (solid, with how many notes use them) and new tags
+   (dashed); a new tag can be swapped for a close library tag. A chosen chip is tinted with the accent. */
 .ai-assistant-tag-choices {
     display: flex;
     flex-direction: column;
@@ -639,17 +639,17 @@ button.ai-assistant-tag-chip.is-new:not(.clickable-icon) {
 }
 button.ai-assistant-tag-chip[aria-pressed="true"]:not(.clickable-icon) {
     border-color: var(--interactive-accent);
-    background: var(--background-modifier-hover);
+    background: hsla(var(--interactive-accent-hsl), 0.16);
     color: var(--text-normal);
 }
 .ai-assistant-tag-count {
-    color: var(--text-faint);
+    color: var(--text-muted);
     font-size: var(--font-ui-smaller);
     font-variant-numeric: tabular-nums;
 }
 button.ai-assistant-tag-near:not(.clickable-icon) {
     height: auto;
-    padding: 2px 6px;
+    padding: 4px 6px;
     border: none;
     background: transparent;
     box-shadow: none;
@@ -659,6 +659,24 @@ button.ai-assistant-tag-near:not(.clickable-icon) {
 }
 button.ai-assistant-tag-near:not(.clickable-icon):hover {
     text-decoration: underline;
+}
+button.ai-assistant-tag-chip:not(.clickable-icon):focus-visible,
+button.ai-assistant-tag-near:not(.clickable-icon):focus-visible {
+    box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+button.ai-assistant-tag-chip:not(.clickable-icon) {
+    transition: background-color 120ms ease-out, border-color 120ms ease-out, transform 100ms ease-out;
+}
+button.ai-assistant-tag-chip:not(.clickable-icon):active {
+    transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+    button.ai-assistant-tag-chip:not(.clickable-icon) {
+        transition: none;
+    }
+    button.ai-assistant-tag-chip:not(.clickable-icon):active {
+        transform: none;
+    }
 }
 
 /* Card Content for Meta */
