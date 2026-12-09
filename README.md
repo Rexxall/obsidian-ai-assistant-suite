@@ -2,14 +2,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
-  <img src="assets/readme/hero-light.png" width="100%" alt="AI Assistant Suite. Messy note in, tidy note out. Nothing is written until you tick it. Beside it, a tidied note on a sheet of paper, framed in black and crossed by a red pen line.">
+  <img src="assets/readme/hero-light.png" width="100%" alt="AI Assistant Suite. Messy note in, tidy note out. Nothing is written until you apply it. Beside it, a tidied note on a sheet of paper, framed in black and crossed by a red pen line.">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/ai-assistant-suite"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/#ai-assistant-suite">See how it works</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in AI Assistant Suite: a messy note; the tidied text compared with the original change by change, one change turned off; the tidied note with headings and a to-do list.">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in AI Assistant Suite: a messy note; suggested title, tags, folder and text changes, each with Apply; the tidied note with headings and a to-do list.">
 </picture>
 
 ## Start in three steps

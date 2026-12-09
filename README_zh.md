@@ -11,7 +11,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite 的三步：一篇乱糟糟的笔记；整理后的正文和原文逐处对照，其中一处改动被关掉；整理好的笔记，有小标题和待办清单。">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite 的三步：一篇乱糟糟的笔记；建议的标题、标签、文件夹和正文改动，每项旁边有“应用”；整理好的笔记，有小标题和待办清单。">
 </picture>
 
 <picture>

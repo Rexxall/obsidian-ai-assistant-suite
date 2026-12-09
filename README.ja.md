@@ -11,7 +11,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite の 3 ステップ：未整理のノート。整理した本文を元の本文と変更箇所ごとに見比べ、1 か所をオフにした画面。見出しと ToDo リストに整理されたノート。">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite の 3 ステップ：未整理のノート。タイトル・タグ・フォルダー・本文の変更案と、それぞれの Apply ボタン。見出しと ToDo リストに整理されたノート。">
 </picture>
 
 <picture>
