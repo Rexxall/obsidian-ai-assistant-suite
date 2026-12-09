@@ -9,7 +9,10 @@
 
 <p align="center"><a href="https://community.obsidian.md/plugins/ai-assistant-suite"><b>在 Obsidian 里安装</b></a> · <a href="https://rexxall.github.io/#ai-assistant-suite">看它怎么用</a></p>
 
-<img src="assets/readme/demo.webp" width="100%" alt="一篇乱糟糟的会议笔记。助手用真实模型生成标题、标签、摘要和整理后的正文；在审核清单里取消“移动到文件夹”，其余应用，笔记变整齐，属性也填好了。">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite 的三步：一篇乱糟糟的笔记；建议的标题、标签、文件夹和正文改动，每项都能单独应用；整理好的笔记，有小标题和待办清单。">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-zh-dark.svg">
@@ -19,10 +22,10 @@
 ## 三步上手
 
 1. 在“设置 → 第三方插件 → 浏览”里搜索并安装 **AI Assistant Suite** 后启用。
-2. 点左侧功能区的锚形图标打开助手。还没连 AI？点“载入示例”（也有同名命令）：一篇演示笔记配上预先写好的建议，不联网、不花钱，可以照常试勾选、应用和撤销。
-3. 要处理自己的笔记，打开“设置 → AI Assistant Suite → 模型连接”：选服务商（默认 DeepSeek），选择或新建密钥，模型用推荐的就行，点“测试”。然后打开一篇笔记，选好要做的事，点“生成建议”。
+2. 点左侧功能区的锚形图标打开助手。还没连 AI？点“载入示例”（也有同名命令）：一篇演示笔记配上预先写好的建议，不联网、不花钱，可以照常试着应用、撤销，或者把某一块去掉。
+3. 要处理自己的笔记，打开“设置 → AI Assistant Suite → 模型连接”：选服务商（默认 DeepSeek；钥匙串里已经存了别家的密钥，就先用那一家），选择或新建密钥，模型用推荐的就行，点“测试”。然后打开一篇笔记，选好要做的事，点“生成建议”。
 
-**需要** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END --> 或更新（电脑、手机都行），再加一个 API 密钥或本地模型。**费用** 插件不要钱；模型按用量付给你选的服务商，本地模型不收 API 费用。
+**需要** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END --> 或更新（电脑、手机都行），再加一个 API 密钥、本地模型，或者电脑上已登录的 Claude Code、Codex。**费用** 插件不要钱；模型按用量付给你选的服务商，本地模型不收 API 费用。
 
 遇到问题？[复制一段排查提示词](docs/troubleshooting.zh-CN.md) 给你的 AI 助手。
 
@@ -37,29 +40,31 @@
 <details>
 <summary><b>怎么用</b></summary>
 
-让 AI 给当前这篇笔记建议标题、摘要、标签、该放的文件夹和整理后的正文。所有建议先进审阅清单，你勾选并点应用之前一个字都不改，改完也能撤销。
+让 AI 给当前这篇笔记建议标题、摘要、标签、该放的文件夹和整理后的正文。你点应用之前一个字都不改，改完也能撤销。
 
-1. 对打开的笔记选要做的事：标题与摘要、标签、归档、整理正文、日文假名，或自定义动作。
-2. 建议出现在“本篇建议”里。整理后的正文以整篇预览打开。
-3. “审核并应用”打开清单，只写入勾选的行；你审阅期间笔记被改过，就一个字都不写，请你重新生成。
-4. 每篇应用过的笔记都能撤销。批量处理一个文件夹时，结果按笔记一篇一篇确认。
+1. 在“整理”里选好要对这篇笔记做的事：标题与摘要、标签、归档、整理正文、日文假名，或自定义动作，再点“生成建议”。
+2. 建议集中在“本篇建议”里，每一块占一行。点开一行可以改，也可以点“这块不要”；“应用”只写这一块，“全部接受”把留下的几块一起写进去。
+3. 点“对比”，整理后的正文和原文逐处对照，原文在上、新的在下。哪一处不想要就关掉，只写入留下的改动。
+4. 建议生成后笔记又被改过，就一个字都不写，可以按现在的原文重新生成。每篇应用过的笔记都能撤销。批量处理一个文件夹时，结果按笔记一篇一篇确认。
 
-“为当前笔记建议标签”把库里已有的标签和新标签分开列，每个新标签旁边给出库里最相近的已有标签。默认一个都不勾；想让已有标签自动勾上，在设置里打开“预先勾选库里已有的标签”。
+![整理前后对比：整理后的正文和原文逐处对照，旁边是笔记助手里标题、标签、归档、正文四行建议](docs/screenshots/hero-zh.png)
 
-![左边是会议笔记整理后的整篇预览，右边是助手给的建议](docs/screenshots/hero-zh.png)
+“为当前笔记建议标签”把库里已有的标签和新标签分开列，已有标签旁边标着用在几篇笔记里。新标签旁边给出库里最相近的已有标签，点一下就换成它。默认一个都不选；想让已有标签自动选上，在设置里打开“预先勾选库里已有的标签”。
 
-*左边：整理后的笔记，还没写入。右边：每条建议都能改或去掉。*
+![标签建议：planning、admin 是库里已有的，搬家、Tasks 是新的，Tasks 旁边给出库里已有的 task](docs/screenshots/tags-zh.png)
 
-![审阅清单：标签、属性、移动文件夹和正文各占一行，各有勾选框](docs/screenshots/review-checklist-zh.png)
+“把当前笔记和另一篇生成合并草稿”（文件菜单里也有，选中两篇右键也行）会在第一篇旁边新建一篇草稿：先列互相矛盾的地方，每处两边原文都摆出来；再列两篇都说了的，和只有一篇有的。每段都是逐字照抄并注明出处，两篇原笔记不会被改动；“撤销上次生成的合并草稿”会把草稿移进回收站。
 
-![模型连接设置：服务商、接口地址、模型、密钥分开填，测试成功](docs/screenshots/connection-zh.png)
+设置里可以给建议立规矩：每次都发给 AI 的长期说明（“库的规矩”）、允许的标签根、父子标签只留子标签、只用现有文件夹，以及笔记缺少时自动补上的属性。
+
+![模型连接设置：这台设备先用哪套配置、发送顺序 DeepSeek 之后是 Ollama，下面是服务商、钥匙串里的密钥和模型](docs/screenshots/connection-zh.png)
 
 </details>
 
 <details>
 <summary><b>需要什么，花多少钱</b></summary>
 
-- **需要：** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END --> 或更新，电脑和手机都能用；再准备一个模型服务商的 API 密钥，或者电脑上的本地模型（Ollama、LM Studio）。
+- **需要：** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END --> 或更新，电脑和手机都能用；再准备下面任意一样：模型服务商的 API 密钥、电脑上的本地模型（Ollama、LM Studio），或者电脑上装好并登录的 Claude Code、Codex（仅限电脑）。
 - **插件费用：** 免费开源（MIT）。不用注册作者的账号，没有订阅，没有统计上报。
 - **模型费用：** 按用量付给你选的服务商。本地模型不收 API 费用。有的服务商有免费额度或新用户赠送额度，以它们官网的价格页为准，价格经常变。“测试”只发一句很短的话、要一个很短的回答，一般不到一分钱。
 
@@ -71,7 +76,7 @@
 | | |
 |---|---|
 | **发送什么** | 你开始处理的那篇笔记（或选中的文字）的正文，加上这项操作的指令。建议标签和文件夹时，还会发送库里已有的标签名和文件夹名。不点开始就什么都不发。 |
-| **发给谁** | 只发给排在最前面的已启用配置。它失败时，只改用你勾了“允许用作备用”的配置（默认不勾）；一个都没勾，就停下并说明原因。批量处理前会先列出几篇笔记、多少文字、发给哪些服务。只用本地模型、又没有把云服务勾作备用时，内容不出电脑。 |
+| **发给谁** | 只发给发送顺序里的第一套配置，设置里用一串名字标出这个顺序。每台设备可以各选自己先用哪套，比如手机用云服务、Mac 用本地模型。第一套失败时，只改用你勾了“允许用作备用”的配置（默认不勾）；一个都没勾，就停下并说明原因。批量处理前会先列出几篇笔记、多少文字、发给哪些服务。只用本地模型、又没有把云服务勾作备用时，内容不出电脑；Claude Code 和 Codex 会把笔记发到它们各自的云端服务。 |
 | **密钥存在哪** | 存在本机 Obsidian 的钥匙串里（“设置 → 钥匙串”）。插件设置文件里只记密钥的名字，比如 `deepseek-api-key`，用同一个名字的其他插件可以直接选这把密钥。密钥只发给它所属的服务商。“复制诊断信息”不含密钥、完整地址和笔记正文。 |
 | **换设备要不要重填** | 要。密钥不随库同步，换设备后打开这套配置，重新选择或新建密钥。 |
 | **其他** | 建议、撤销快照和处理记录存在插件数据里。没有统计上报。 |
@@ -81,18 +86,24 @@
 <details>
 <summary><b>服务商</b></summary>
 
-| 服务商 | 默认地址 | 预设模型 |
+| 服务商 | 默认地址 | 推荐模型 |
 |---|---|---|
-| DeepSeek（默认） | `https://api.deepseek.com/chat/completions` | deepseek-flash、deepseek-v4-pro |
-| 通义千问（阿里云百炼） | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | qwen-plus、qwen-max、qwen-flash |
-| 硅基流动 | `https://api.siliconflow.cn/v1/chat/completions` | DeepSeek V4 Flash、Qwen3 32B |
-| Kimi（月之暗面） | `https://api.moonshot.cn/v1/chat/completions` | kimi-k3、kimi-k2.6 |
-| 智谱 GLM | `https://open.bigmodel.cn/api/paas/v4/chat/completions` | glm-5.3、glm-5.3-flash |
-| 本地模型 | `http://localhost:11434/v1/chat/completions`（Ollama；LM Studio 一般是 1234 端口） | 你下载的任何模型 |
-| Google Gemini | Google 的接口 | gemini-2.5-flash、gemini-2.5-pro |
-| 自定义（OpenAI 兼容格式） | 你填的完整地址 | 任意 |
+| OpenAI | `https://api.openai.com/v1` | gpt-6-luna、gpt-6.1-terra、gpt-6.1-sol |
+| Anthropic (Claude) | `https://api.anthropic.com/v1` | claude-haiku-5-5、claude-sonnet-5-5、claude-opus-5-5 |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta` | gemini-3.5-flash-lite、gemini-3.8-flash |
+| DeepSeek | `https://api.deepseek.com` | deepseek-flash |
+| OpenRouter | `https://openrouter.ai/api/v1` | 从服务商的列表里选 |
+| 通义千问（阿里云百炼） | `https://dashscope.aliyuncs.com/compatible-mode/v1` | qwen-plus |
+| Kimi（Moonshot） | `https://api.moonshot.cn/v1` | 从服务商的列表里选 |
+| 智谱 GLM | `https://open.bigmodel.cn/api/paas/v4` | glm-5.3-flash、glm-5.3 |
+| 硅基流动 | `https://api.siliconflow.cn/v1` | DeepSeek-V4.1-Flash |
+| Ollama | `http://localhost:11434` | 你下载的任何模型 |
+| LM Studio | `http://localhost:1234/v1` | 你载入的任何模型 |
+| Claude Code（本机） | 你装好的程序 | haiku、sonnet、opus |
+| Codex（本机） | 你装好的程序 | gpt-6-luna、gpt-6.1-terra、gpt-6.1-sol |
+| 其他（OpenAI 兼容） | 你填的地址 | 任意 |
 
-地址留空就用官方地址；也可以填基础地址（如 `https://api.deepseek.com`）或代理地址。预设模型只是快捷选项，任何模型名都能手动填。
+接口地址在“高级”里，留空就用官方地址，走代理或自建服务时再填。点“刷新列表”会取回服务商的全部模型，任何模型名也都能手动填；打开设置时不联网。Claude Code 和 Codex 调用你在终端里登录过的那个程序，一次处理一个请求，只能在电脑上用。
 
 </details>
 
@@ -101,7 +112,7 @@
 
 整个界面（包括错误提示和空状态）跟随 Obsidian 的语言：中文，其他语言一律用英文。发给模型的提示词可以在设置里改。改过的提示词在插件更新默认版后仍用你的：设置里标出“默认已更新”，把你的改动和新默认的改动并排给你看，由你选保留、换新或编辑合并稿。
 
-颜色取自主题变量，样式只作用在插件自己的视图里。
+颜色取自主题变量，样式只作用在插件自己的视图里。设置里的“外观”可以在标准和手账两种样式之间切换。
 
 </details>
 
