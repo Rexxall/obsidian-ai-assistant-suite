@@ -2,21 +2,21 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
-  <img src="assets/readme/hero-light.png" width="100%" alt="AI Assistant Suite: a tidied note on a sheet of paper, framed in black and crossed by a red pen line.">
+  <img src="assets/readme/hero-light.png" width="100%" alt="AI Assistant Suite. Messy note in, tidy note out. Nothing is written until you tick it. Beside it, a tidied note on a sheet of paper, framed in black and crossed by a red pen line.">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/ai-assistant-suite"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/#ai-assistant-suite">See how it works</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in AI Assistant Suite: a messy note; suggested title, tags, folder and text changes, each with Apply; the tidied note with headings and a to-do list.">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in AI Assistant Suite: a messy note; the tidied text compared with the original change by change, one change turned off; the tidied note with headings and a to-do list.">
 </picture>
 
 ## Start in three steps
 
 1. Install **AI Assistant Suite** from *Settings → Community plugins → Browse* and enable it.
 2. Open the assistant (anchor icon in the ribbon). Not connected yet? Click **Load example** (also a command): a demo note with pre-written suggestions, no network and no cost, so you can try applying, leaving out and undoing.
-3. To use your own notes, open *Settings → AI Assistant Suite → Connections*: choose a provider (DeepSeek, unless the Keychain already holds a key for another one), choose or create a key, keep the suggested model, and press **Test** to check the connection. Then open a note, pick what you want done and choose **Generate suggestions** to begin.
+3. To use your own notes, open *Settings → AI Assistant Suite → Connections*: choose a provider (preselected: the first one whose key is already in the Keychain, otherwise DeepSeek), choose or create a key, keep the suggested model, and press **Test** to check the connection. Then open a note, pick what you want done and choose **Generate suggestions** to begin.
 
 **Needs** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END -->+ on desktop or mobile, and an API key, a local model, or Claude Code or Codex signed in on your computer. **Costs** nothing for the plugin; the model is paid to your provider by usage, and a local model has no API fee.
 
@@ -42,13 +42,13 @@ Ask an AI to suggest a title, summary, tags, a folder and tidier text for the no
 
 ![Before and after: the tidied text compared with the original change by change, beside the note assistant's rows for title, tags, folder and text](docs/screenshots/hero.png)
 
-*Suggest tags for the current note* lists the tags your vault already uses, with how many notes use each, apart from new ones. Next to a new tag it offers the closest existing tag; one click takes that instead. Nothing starts selected; turn on *Pre-select existing tags* in settings to have the existing ones selected for you.
+*Suggest tags for the current note* lists the tags your vault already uses, with how often each is used, apart from new ones. When a new tag is close to an existing one, the existing tag sits next to it; one click takes that instead. Nothing starts selected; turn on *Pre-select existing tags* in settings to have the existing ones selected for you.
 
 ![Tag suggestions: planning and admin already in the vault, moving and Tasks new, with the existing tag task offered next to Tasks](docs/screenshots/tags.png)
 
 *Merge the current note with another into a draft* (also in the file menu, or right-click two selected notes) writes one new note beside the first: contradictions first, each with both passages, then what both notes say and what only one has. Every passage is copied word for word and names its source. The two notes are never changed, and *Undo the last merge draft* moves the draft to the trash.
 
-Settings keep suggestions in line with your vault: standing notes sent with every request (*Vault rules*), allowed tag roots, child tags only, existing folders only, and properties to fill in when a note lacks them.
+Settings keep suggestions in line with your vault: standing notes sent with every request (*Vault rules*), allowed tag roots, only the child when a parent and child tag both fit, existing folders only, and properties to fill in when a note lacks them.
 
 ![Connection settings: which configuration this device uses first, the send order DeepSeek then Ollama, then provider, key from the Keychain and model](docs/screenshots/connection.png)
 
@@ -89,12 +89,12 @@ Settings keep suggestions in line with your vault: standing notes sent with ever
 | Qwen (Alibaba Model Studio) | `https://dashscope.aliyuncs.com/compatible-mode/v1` | qwen-plus |
 | Kimi (Moonshot) | `https://api.moonshot.cn/v1` | from the provider's list |
 | Zhipu GLM | `https://open.bigmodel.cn/api/paas/v4` | glm-5.3-flash, glm-5.3 |
-| SiliconFlow | `https://api.siliconflow.cn/v1` | DeepSeek-V4.1-Flash |
+| SiliconFlow | `https://api.siliconflow.cn/v1` | deepseek-ai/DeepSeek-V4.1-Flash |
 | Ollama | `http://localhost:11434` | any model you pulled |
 | LM Studio | `http://localhost:1234/v1` | any model you loaded |
 | Claude Code (this computer) | the program you installed | haiku, sonnet, opus |
 | Codex (this computer) | the program you installed | gpt-6-luna, gpt-6.1-terra, gpt-6.1-sol |
-| Other (OpenAI-compatible) | the address you enter | any |
+| Other (OpenAI compatible) | the address you enter | any |
 
 The server address sits under *Advanced*; leave it empty for the official one, or enter a proxy or a self-hosted server. **Refresh list** fetches the provider's full model list, and you can type any model name; nothing is fetched when settings open. Claude Code and Codex run the program you signed in to in a terminal, one request at a time, on desktop only.
 

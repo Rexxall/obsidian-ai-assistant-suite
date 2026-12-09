@@ -11,7 +11,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite の 3 ステップ：未整理のノート。タイトル、タグ、フォルダー、本文の変更案がそれぞれ個別に適用できる形で並びます。見出しと ToDo リストに整理されたノート。">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite の 3 ステップ：未整理のノート。整理した本文を元の本文と変更箇所ごとに見比べ、1 か所をオフにした画面。見出しと ToDo リストに整理されたノート。">
 </picture>
 
 <picture>
@@ -23,7 +23,7 @@
 
 1. 「Settings → Community plugins → Browse」で **AI Assistant Suite** をインストールし、有効にします。
 2. リボンの錨アイコンでパネルを開きます。AI の接続前でも **「Load example」** で試せます。同名のコマンドもあります。用意済みの提案が付いたデモノートで、適用、取り消し、不要な項目の除外を試せます。通信も料金も発生しません。
-3. 自分のノートを処理するには、「Settings → AI Assistant Suite → Connections」でプロバイダーを選びます。初期設定は DeepSeek ですが、キーチェーンに別のプロバイダーのキーがあればそちらが選ばれます。キーを選ぶか新規作成し、推奨モデルのまま **「Test」** を押します。ノートを開き、処理したい項目を選んで **「Generate suggestions」** を押します。
+3. 自分のノートを処理するには、「Settings → AI Assistant Suite → Connections」でプロバイダーを選びます。キーチェーンにキーが保存済みのプロバイダーがあれば最初からそれが選ばれ、なければ DeepSeek が選ばれます。キーを選ぶか新規作成し、推奨モデルのまま **「Test」** を押します。ノートを開き、処理したい項目を選んで **「Generate suggestions」** を押します。
 
 **動作環境** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END --> 以降のデスクトップまたはモバイルと、API キー、ローカルモデル、またはコンピューターでログイン済みの Claude Code か Codex が必要です。**費用** プラグインは無料です。モデルの料金は選んだプロバイダーに使用量に応じて支払います。ローカルモデルには API 利用料がかかりません。
 
@@ -49,7 +49,7 @@ Obsidian デスクトップ版の「設定 → 一般」でコマンドライン
 
 ![整理した本文と元の本文を変更箇所ごとに比べる画面と、その横に並ぶタイトル、タグ、フォルダー、本文の提案](docs/screenshots/hero.png)
 
-「Suggest tags for the current note」では、保管庫で使用中のタグを使用ノート数とともに、新しいタグとは分けて表示します。新しいタグの横には最も近い既存タグが表示され、ワンクリックで置き換えられます。初期状態ではどれも選択されません。既存タグを最初から選択しておくには、設定の「Pre-select existing tags」をオンにします。
+「Suggest tags for the current note」では、保管庫で使用中のタグを使用回数とともに、新しいタグとは分けて表示します。新しいタグが既存タグとよく似ている場合は横にその既存タグが表示され、ワンクリックで置き換えられます。初期状態ではどれも選択されません。既存タグを最初から選択しておくには、設定の「Pre-select existing tags」をオンにします。
 
 ![タグの提案：planning と admin は保管庫にある既存タグ、moving と Tasks は新しいタグで、Tasks の横に既存の task が表示されている](docs/screenshots/tags.png)
 
@@ -96,7 +96,7 @@ Obsidian デスクトップ版の「設定 → 一般」でコマンドライン
 | Qwen（Alibaba Model Studio） | `https://dashscope.aliyuncs.com/compatible-mode/v1` | qwen-plus |
 | Kimi（Moonshot） | `https://api.moonshot.cn/v1` | プロバイダーの一覧から選択 |
 | Zhipu GLM | `https://open.bigmodel.cn/api/paas/v4` | glm-5.3-flash、glm-5.3 |
-| SiliconFlow | `https://api.siliconflow.cn/v1` | DeepSeek-V4.1-Flash |
+| SiliconFlow | `https://api.siliconflow.cn/v1` | deepseek-ai/DeepSeek-V4.1-Flash |
 | Ollama | `http://localhost:11434` | ダウンロードしたモデル |
 | LM Studio | `http://localhost:1234/v1` | 読み込んだモデル |
 | Claude Code（このパソコン） | インストール済みのプログラム | haiku、sonnet、opus |

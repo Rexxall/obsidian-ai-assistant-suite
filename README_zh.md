@@ -11,7 +11,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite 的三步：一篇乱糟糟的笔记；建议的标题、标签、文件夹和正文改动，每项都能单独应用；整理好的笔记，有小标题和待办清单。">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite 的三步：一篇乱糟糟的笔记；整理后的正文和原文逐处对照，其中一处改动被关掉；整理好的笔记，有小标题和待办清单。">
 </picture>
 
 <picture>
@@ -23,7 +23,7 @@
 
 1. 在“设置 → 第三方插件 → 浏览”里搜索并安装 **AI Assistant Suite** 后启用。
 2. 点左侧功能区的锚形图标打开助手。还没连 AI？点“载入示例”（也有同名命令）：一篇演示笔记配上预先写好的建议，不联网、不花钱，可以照常试着应用、撤销，或者把某一块去掉。
-3. 要处理自己的笔记，打开“设置 → AI Assistant Suite → 模型连接”：选服务商（默认 DeepSeek；钥匙串里已经存了别家的密钥，就先用那一家），选择或新建密钥，模型用推荐的就行，点“测试”。然后打开一篇笔记，选好要做的事，点“生成建议”。
+3. 要处理自己的笔记，打开“设置 → AI Assistant Suite → 模型连接”：选服务商（预先选好的是钥匙串里已经存了密钥的那一家，都没有就是 DeepSeek），选择或新建密钥，模型用推荐的就行，点“测试”。然后打开一篇笔记，选好要做的事，点“生成建议”。
 
 **需要** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END --> 或更新（电脑、手机都行），再加一个 API 密钥、本地模型，或者电脑上已登录的 Claude Code、Codex。**费用** 插件不要钱；模型按用量付给你选的服务商，本地模型不收 API 费用。
 
@@ -49,7 +49,7 @@
 
 ![整理前后对比：整理后的正文和原文逐处对照，旁边是笔记助手里标题、标签、归档、正文四行建议](docs/screenshots/hero-zh.png)
 
-“为当前笔记建议标签”把库里已有的标签和新标签分开列，已有标签旁边标着用在几篇笔记里。新标签旁边给出库里最相近的已有标签，点一下就换成它。默认一个都不选；想让已有标签自动选上，在设置里打开“预先勾选库里已有的标签”。
+“为当前笔记建议标签”把库里已有的标签和新标签分开列，已有标签旁边标着用过几次。新标签和库里某个已有标签很接近时，旁边会给出那个已有标签，点一下就换成它。默认一个都不选；想让已有标签自动选上，在设置里打开“预先勾选库里已有的标签”。
 
 ![标签建议：planning、admin 是库里已有的，搬家、Tasks 是新的，Tasks 旁边给出库里已有的 task](docs/screenshots/tags-zh.png)
 
@@ -96,7 +96,7 @@
 | 通义千问（阿里云百炼） | `https://dashscope.aliyuncs.com/compatible-mode/v1` | qwen-plus |
 | Kimi（Moonshot） | `https://api.moonshot.cn/v1` | 从服务商的列表里选 |
 | 智谱 GLM | `https://open.bigmodel.cn/api/paas/v4` | glm-5.3-flash、glm-5.3 |
-| 硅基流动 | `https://api.siliconflow.cn/v1` | DeepSeek-V4.1-Flash |
+| 硅基流动 | `https://api.siliconflow.cn/v1` | deepseek-ai/DeepSeek-V4.1-Flash |
 | Ollama | `http://localhost:11434` | 你下载的任何模型 |
 | LM Studio | `http://localhost:1234/v1` | 你载入的任何模型 |
 | Claude Code（本机） | 你装好的程序 | haiku、sonnet、opus |
