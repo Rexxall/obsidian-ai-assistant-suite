@@ -550,9 +550,23 @@ export class AssistantView extends ItemView {
         return empty;
     }
 
-    openPluginSettings() {
+    openPluginSettings(page?: 'connections') {
         this.plugin.app.setting.open();
         this.plugin.app.setting.openTabById(this.plugin.manifest.id);
+        if (page !== 'connections') return;
+        // Obsidian has no call that opens a sub-page, so click its row; without the row the tab's first page stays open.
+        const name = tr('模型连接', 'Connections');
+        // Since Obsidian 1.15 settings live in their own window; earlier they are a modal in this one.
+        const setting = this.plugin.app.setting as { win?: Window; containerEl?: HTMLElement };
+        let tries = 0;
+        const open = () => {
+            const root: ParentNode | undefined = setting.win?.document ?? setting.containerEl;
+            const rows = Array.from(root?.querySelectorAll<HTMLElement>('.vertical-tab-content .setting-item') ?? []);
+            const row = rows.find(r => r.querySelector('.setting-item-name')?.textContent?.trim() === name);
+            if (row) row.click();
+            else if (++tries < 20) window.setTimeout(open, 50);
+        };
+        window.setTimeout(open, 50);
     }
 
     renderMistPrepare(body: HTMLElement, file: TFile | null, busy: boolean) {
@@ -590,7 +604,13 @@ export class AssistantView extends ItemView {
 
         const selected = actions.filter(([key]) => chosen[key]);
         const go = body.createDiv({ cls: 'mist-go' });
-        go.createEl('small', { text: !configured ? tr('先在设置里连上 AI 服务', 'Connect an AI service in settings first') : !file ? tr('先打开一篇 Markdown 笔记', 'Open a Markdown note first') : selected.length ? tr('结果集中在这篇，原文先不动', 'Results gather here; the note is untouched for now') : tr('至少选一件事', 'Pick at least one action'), cls: 'mist-caption' });
+        const caption = go.createEl('small', { text: !configured ? tr('先在设置里连上 AI 服务', 'Connect an AI service in settings first') : !file ? tr('先打开一篇 Markdown 笔记', 'Open a Markdown note first') : selected.length ? tr('结果集中在这篇，原文先不动', 'Results gather here; the note is untouched for now') : tr('至少选一件事', 'Pick at least one action'), cls: 'mist-caption' });
+        if (!configured) {
+            go.addClass('is-unconnected');
+            caption.empty();
+            const link = caption.createEl('a', { text: tr('先在设置里连上 AI 服务', 'Connect an AI service in settings first'), href: '#' });
+            link.onclick = (event) => { event.preventDefault(); this.openPluginSettings('connections'); };
+        }
         const run = go.createEl('button', { text: busy ? tr('正在生成…', 'Generating…') : tr('生成建议 →', 'Generate suggestions →'), cls: 'mist-primary', attr: { 'aria-label': tr('为当前笔记生成修改建议', 'Generate suggestions for the current note') } });
         run.disabled = !configured || !file || !selected.length || busy;
         run.onclick = async () => {
@@ -651,7 +671,7 @@ export class AssistantView extends ItemView {
             const configured = this.plugin.hasUsableConfig();
             this.renderMistEmpty(body, tr('这是演示', 'This is a demo'),
                 tr('下面的建议是预先写好的，没有联网，也没有花钱。可以照常应用和撤销，只会改这篇示例笔记。', 'The suggestions below are pre-written; nothing was sent or charged. You can apply and undo them as usual; only this example note changes.'),
-                configured ? [tr('删除示例笔记', 'Delete example note'), () => this.plugin.removeDemo()] : [tr('连接 AI 服务', 'Connect an AI service'), () => this.openPluginSettings()]).addClass('mist-demo');
+                configured ? [tr('删除示例笔记', 'Delete example note'), () => this.plugin.removeDemo()] : [tr('连接 AI 服务', 'Connect an AI service'), () => this.openPluginSettings('connections')]).addClass('mist-demo');
         }
         const { parts, fm } = this.plugin.notePartsInfo(group, draft);
         const keys = Object.keys(parts);

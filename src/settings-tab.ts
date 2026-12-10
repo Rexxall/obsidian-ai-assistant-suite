@@ -196,42 +196,45 @@ export class AiAssistantSettingTab extends PluginSettingTab {
             this.refresh();
         };
 
-        const delButton = actionsContainer.createEl('button', { text: tr('删除当前配置', 'Delete this configuration') });
-        if (apiConfigs.length <= 1) {
-            delButton.disabled = true;
-        } else {
-            delButton.onclick = async () => {
-                this.plugin.settings.apiConfigs = apiConfigs.filter(c => c !== activeConfig);
-                this.plugin.settings.activeConfigId = this.plugin.settings.apiConfigs[0].id;
+        // With one configuration there is nothing to delete or reorder; the three buttons only show from the second one on.
+        if (apiConfigs.length > 1) {
+            const delButton = actionsContainer.createEl('button', { text: tr('删除当前配置', 'Delete this configuration') });
+            if (apiConfigs.length <= 1) {
+                delButton.disabled = true;
+            } else {
+                delButton.onclick = async () => {
+                    this.plugin.settings.apiConfigs = apiConfigs.filter(c => c !== activeConfig);
+                    this.plugin.settings.activeConfigId = this.plugin.settings.apiConfigs[0].id;
+                    await this.plugin.saveSettings();
+                    this.refresh();
+                };
+            }
+
+            // 优先级调整按钮
+            const currentIdx = activeConfig ? apiConfigs.indexOf(activeConfig) : -1;
+            const upBtn = actionsContainer.createEl('button', { text: tr('↑ 提高优先级', '↑ Raise priority') });
+            upBtn.disabled = currentIdx <= 0;
+            upBtn.onclick = async () => {
+                if (currentIdx <= 0) return;
+                const tmp = apiConfigs[currentIdx - 1];
+                apiConfigs[currentIdx - 1] = apiConfigs[currentIdx];
+                apiConfigs[currentIdx] = tmp;
+                await this.plugin.saveSettings();
+                this.refresh();
+            };
+
+            const downBtn = actionsContainer.createEl('button', { text: tr('↓ 降低优先级', '↓ Lower priority') });
+            downBtn.disabled = currentIdx >= apiConfigs.length - 1;
+            downBtn.onclick = async () => {
+                if (currentIdx >= apiConfigs.length - 1) return;
+                const tmp = apiConfigs[currentIdx + 1];
+                apiConfigs[currentIdx + 1] = apiConfigs[currentIdx];
+                apiConfigs[currentIdx] = tmp;
                 await this.plugin.saveSettings();
                 this.refresh();
             };
         }
 
-        // 优先级调整按钮
-        const currentIdx = activeConfig ? apiConfigs.indexOf(activeConfig) : -1;
-        const upBtn = actionsContainer.createEl('button', { text: tr('↑ 提高优先级', '↑ Raise priority') });
-        upBtn.disabled = currentIdx <= 0;
-        upBtn.onclick = async () => {
-            if (currentIdx <= 0) return;
-            const tmp = apiConfigs[currentIdx - 1];
-            apiConfigs[currentIdx - 1] = apiConfigs[currentIdx];
-            apiConfigs[currentIdx] = tmp;
-            await this.plugin.saveSettings();
-            this.refresh();
-        };
-
-        const downBtn = actionsContainer.createEl('button', { text: tr('↓ 降低优先级', '↓ Lower priority') });
-        downBtn.disabled = currentIdx >= apiConfigs.length - 1;
-        downBtn.onclick = async () => {
-            if (currentIdx >= apiConfigs.length - 1) return;
-            const tmp = apiConfigs[currentIdx + 1];
-            apiConfigs[currentIdx + 1] = apiConfigs[currentIdx];
-            apiConfigs[currentIdx] = tmp;
-            await this.plugin.saveSettings();
-            this.refresh();
-        };
-        
         if (!activeConfig) return;
 
         // The order requests actually go, as a chain of names: the first is used, the rest are the

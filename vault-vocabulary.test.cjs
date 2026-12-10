@@ -235,3 +235,11 @@ test('a per-run choice overrides the condense setting for that run only',()=>{
  p.condenseOverride=true;assert.match(p.getStructurizerPrompt('b'),/压进纸片的段落不要再在正文里写一遍/);
  p.condenseOverride=undefined;assert.match(p.getStructurizerPrompt('b'),/不要缩写/);
 });
+
+test('tags that only the example note carries are not offered as the vault style',()=>{
+ const {p}=fixture();const demo={path:'Notes/AI Assistant Suite example.md'},mine={path:'mine.md'};
+ p.app.metadataCache.getTags=()=>({'#example/todo':1,'#example/moving':1,'#C/科研':2,'#misc':1});
+ p.app.metadataCache.getFileCache=f=>f===demo?{frontmatter:{'ai-assistant-demo':true,tags:['example/todo','example/moving','C/科研']}}:{frontmatter:{tags:['C/科研']}};
+ p.app.vault.getMarkdownFiles=()=>[demo,mine];
+ assert.deepEqual(plain(p.vaultTagsByUse()),['C/科研','misc']);
+});

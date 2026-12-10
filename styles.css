@@ -2606,6 +2606,10 @@ button.ai-assistant-tag-chip:not(.clickable-icon):active {
 .mist-sidebar .mist-ask textarea:focus { box-shadow:none; }
 
 .mist-sidebar .mist-go, .mist-sidebar .mist-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+/* Not connected yet: the link to Connections gets its own line above the button instead of a squeezed column. */
+.mist-sidebar .mist-go.is-unconnected { flex-wrap:wrap; }
+.mist-sidebar .mist-go.is-unconnected .mist-caption { flex:1 0 100%; }
+.mist-sidebar .mist-go.is-unconnected .mist-primary { margin-left:auto; }
 .mist-sidebar .mist-primary { border:0; border-radius:999px; padding:10px 19px; background:var(--mist-ink); color:var(--mist-side);
   font-weight:600; font-size:13.5px; white-space:nowrap; }
 .mist-sidebar .mist-primary:hover:not(:disabled) { filter:brightness(1.12); }

@@ -2927,7 +2927,15 @@ Make sure the JSON is valid.`) + this.vaultRulesBlock(true) + this.languageHintB
 
     // 库里的标签按使用次数从多到少排，常用的排前面，模型更容易沿用；有根白名单时只给白名单里的
     vaultTagsByUse(): string[] {
-        const counts = this.app.metadataCache.getTags() || {};
+        const counts: Record<string, number> = { ...(this.app.metadataCache.getTags() || {}) };
+        // The example note's tags are made up; uses that come only from it are not the user's style.
+        for (const file of this.app.vault.getMarkdownFiles?.() || []) {
+            if (this.app.metadataCache.getFileCache(file)?.frontmatter?.['ai-assistant-demo'] !== true) continue;
+            for (const tag of this.noteTags(file)) {
+                const key = Object.keys(counts).find(k => k.replace(/^#/, '').toLowerCase() === tag.toLowerCase());
+                if (key && --counts[key] <= 0) delete counts[key];
+            }
+        }
         const roots = this.allowedTagRoots();
         return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([tag]) => tag.replace(/^#/, '')).filter(tag => this.tagRootAllowed(tag, roots));
     }

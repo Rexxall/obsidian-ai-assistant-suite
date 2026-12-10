@@ -15,7 +15,7 @@
 ## Start in three steps
 
 1. Install **AI Assistant Suite** from *Settings → Community plugins → Browse* and enable it.
-2. Open the assistant (anchor icon in the ribbon). Not connected yet? Click **Load example** (also a command): a demo note with pre-written suggestions, no network and no cost, so you can try applying, leaving out and undoing.
+2. Open the assistant (anchor icon in the ribbon; the lightning icon next to it generates suggestions for the open note straight away). Not connected yet? Click **Load example** (also a command): a demo note with pre-written suggestions, no network and no cost, so you can try applying, leaving out and undoing.
 3. To use your own notes, open *Settings → AI Assistant Suite → Connections*: choose a provider (preselected: the first one whose key is already in the Keychain, otherwise DeepSeek), choose or create a key, keep the suggested model, and press **Test** to check the connection. Then open a note, pick what you want done and choose **Generate suggestions** to begin.
 
 **Needs** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END -->+ on desktop or mobile, and an API key, a local model, or Claude Code or Codex signed in on your computer. **Costs** nothing for the plugin; the model is paid to your provider by usage, and a local model has no API fee.
