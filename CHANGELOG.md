@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.12.0 — 2026-12-10
 
 - **AI model picker.** A model you pick from the list is saved, so Test and requests use the model the menu shows. With no model chosen the menu says *Choose a model*; for Claude Code, Codex and Antigravity on this computer it says *Use the CLI's default*, and then no model is passed, so the program picks its own. Up to 1.11 an empty model there was sent as the plugin's cheap pick (Claude Code: `haiku`); settings saved before this version get that model written in once, so they keep calling the same model. Antigravity keeps each conversation, note text included, under `~/.gemini/antigravity-cli`; the plugin deletes the one each request made once it ends. Opening settings never changes a saved model. Gemini through Antigravity (agy) on this computer is now one of the services that need no key (desktop only).
 - **Tag suggestions in two groups:** *Suggest tags for the current note* lists tags your vault already uses (with how many notes use each) apart from new ones, and puts the closest existing tag next to a new tag — `launch` shows `≈ project/launch`, and one click uses that instead. Nothing starts selected; *Settings → Tag suggestions → Pre-select existing tags* selects the existing ones for you. New tags are never selected for you. The add button says how many tags it will add and stays off until you choose one. Chosen tags are tinted, and tag chips keep a focus ring when you move with the keyboard.
