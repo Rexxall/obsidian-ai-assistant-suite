@@ -1255,10 +1255,8 @@ export class AssistantView extends ItemView {
      */
     renderTagChoices(container: HTMLElement, suggestions: TagSuggestion[], onChange: () => void = () => {}): Set<string> {
         container.addClass('ai-assistant-tag-choices');
-        const counts = new Map<string, number>();
-        for (const [tag, count] of Object.entries(this.plugin.app.metadataCache.getTags() || {})) {
-            counts.set(tag.replace(/^#/, ''), count);
-        }
+        // Without the example note's made-up tags, so "≈ example/todo" is never offered.
+        const counts = this.plugin.vaultTagCounts();
         const library = [...counts.keys()];
         const selected = initialTagSelection(suggestions, !!this.plugin.settings.taggerPreselectExisting);
         const known = suggestions.filter(s => !s.is_new);

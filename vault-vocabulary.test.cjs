@@ -243,3 +243,11 @@ test('tags that only the example note carries are not offered as the vault style
  p.app.vault.getMarkdownFiles=()=>[demo,mine];
  assert.deepEqual(plain(p.vaultTagsByUse()),['C/科研','misc']);
 });
+
+test('the "closest existing tag" list leaves out tags only the example note carries, so todo is never offered as example/todo',()=>{
+ const {p}=fixture();const demo={path:'AI Assistant Suite example.md'};
+ p.app.metadataCache.getTags=()=>({'#example/todo':1,'#example/moving':1,'#project/launch':3});
+ p.app.metadataCache.getFileCache=f=>f===demo?{frontmatter:{'ai-assistant-demo':true,tags:['example/todo','example/moving']}}:{frontmatter:{}};
+ p.app.vault.getMarkdownFiles=()=>[demo];
+ assert.deepEqual(plain([...p.vaultTagCounts()]),[['project/launch',3]]);
+});

@@ -69,7 +69,7 @@ Settings keep suggestions in line with your vault: standing notes sent with ever
 | | |
 |---|---|
 | **What is sent** | The text of the note (or selection) you start an action on, plus the instructions for that action. For tag and folder suggestions, the names of your existing tags and folders are sent too. Nothing is sent until you start an action. |
-| **Who gets it** | Only the first configuration in the send order that settings show as a chain of names. Each device can choose its own first configuration, so a phone can use a cloud service while a Mac uses a local model. If it fails, only configurations you ticked as *Allow as backup* (off by default); with none ticked, the action stops and says why. Before a batch, the plugin shows how many notes and how much text go to which services. A local model keeps everything on your computer as long as no cloud configuration is ticked as a backup; Claude Code and Codex send the note to their own cloud service. |
+| **Who gets it** | Only the first configuration in the send order that settings show as a chain of names. Each device can choose its own first configuration, so a phone can use a cloud service while a Mac uses a local model. If it fails, only configurations you ticked as *Allow as backup* (off by default); with none ticked, the action stops and says why. Before a batch, the plugin shows how many notes and how much text go to which services. A local model keeps everything on your computer as long as no cloud configuration is ticked as a backup; Claude Code, Codex and Antigravity (agy) send the note to their own cloud service. Antigravity also keeps each conversation, note text included, on this computer under `~/.gemini/antigravity-cli`; the plugin deletes the conversation each request made once it ends. |
 | **Where the key is stored** | In Obsidian's Keychain on this device (*Settings → Keychain*). The plugin's settings file keeps only the key's name, such as `deepseek-api-key`, so other plugins that use the same name can pick the same key. A key is sent only to the provider it belongs to. *Copy diagnostics* contains no key, no full address and no note text. |
 | **Other devices** | Keys do not sync with the vault. On another device, open the connection and choose or create the key again. |
 | **Anything else** | Suggestions, undo snapshots and history stay in plugin data. No telemetry. |
@@ -94,9 +94,10 @@ Settings keep suggestions in line with your vault: standing notes sent with ever
 | LM Studio | `http://localhost:1234/v1` | any model you loaded |
 | Claude Code (this computer) | the program you installed | haiku, sonnet, opus |
 | Codex (this computer) | the program you installed | gpt-6-luna, gpt-6.1-terra, gpt-6.1-sol |
+| Gemini (Antigravity on this computer) | the `agy` program you installed | gemini-4-neon-low, gemini-4-neon-medium, gemini-4-neon-xhigh |
 | Other (OpenAI compatible) | the address you enter | any |
 
-The server address sits under *Advanced*; leave it empty for the official one, or enter a proxy or a self-hosted server. **Refresh list** fetches the provider's full model list, and you can type any model name; nothing is fetched when settings open. Claude Code and Codex run the program you signed in to in a terminal, one request at a time, on desktop only.
+The server address sits under *Advanced*; leave it empty for the official one, or enter a proxy or a self-hosted server. **Refresh list** fetches the provider's full model list, and you can type any model name; nothing is fetched when settings open. Claude Code, Codex and Antigravity run the program you signed in to in a terminal, one request at a time, on desktop only. With no model chosen, the program picks its own.
 
 </details>
 

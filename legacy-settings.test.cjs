@@ -97,3 +97,20 @@ test('importing an old backup keeps this vault’s own records and adds only the
  assert.deepEqual(plain(merged.processingHistory).map(h=>h.fileId),['id-2','id-1']);
  assert.deepEqual(plain(merged.mergeDrafts),[]);
 });
+
+// Up to 1.11 an empty model on a CLI on this computer was sent as the plugin's cheap pick; now empty means the CLI picks.
+test('saved settings keep calling the same CLI model: an empty Claude Code model is written out once as haiku',async()=>{
+ const f=load({activeConfigId:'a',apiConfigs:[{id:'a',name:'',ai:{provider:'claude-code',model:''},enabled:true},{id:'b',name:'',ai:{provider:'deepseek',model:''},enabled:true}]});
+ await f.p.loadSettings();
+ assert.equal(f.p.settings.apiConfigs[0].ai.model,'haiku');assert.equal(f.p.settings.apiConfigs[1].ai.model,'','HTTP services are left alone');
+ assert.equal(f.saved.cliModelsPinned,true);assert.equal(f.saved.apiConfigs[0].ai.model,'haiku');
+ const again=load(f.saved);await again.p.loadSettings();assert.equal(again.saved,null,'done once');
+});
+test('after that, and on a fresh install, an empty CLI model stays empty and goes out with no model',async()=>{
+ const f=load({cliModelsPinned:true,activeConfigId:'a',apiConfigs:[{id:'a',name:'',ai:{provider:'claude-code',model:''},enabled:true}]});
+ await f.p.loadSettings();assert.equal(f.p.settings.apiConfigs[0].ai.model,'');
+ let sent=null;f.p.aiClient=()=>({complete:async(slot,opts)=>{sent={slot,opts};return {text:'ok'};}});
+ assert.equal(await f.p._callSingleConfig('hi',null,false,f.p.settings.apiConfigs[0]),'ok');
+ assert.equal(sent.slot.model,'');assert.equal(sent.opts.cleanupConversation,true);
+ const fresh=load({});await fresh.p.loadSettings();assert.equal(fresh.p.settings.cliModelsPinned,true);
+});

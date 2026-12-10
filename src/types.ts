@@ -83,6 +83,8 @@ export interface Settings {
     taggerAllowedRoots: string;
     taggerDropParentTags: boolean;
     taggerPreselectExisting: boolean;
+    /** Set once the empty models of CLIs on this computer were written out (see loadSettings). */
+    cliModelsPinned?: boolean;
     taggerEnableTranslation: boolean;
     taggerTranslationTargetLanguage: string;
     taggerTranslationMinLength: number;

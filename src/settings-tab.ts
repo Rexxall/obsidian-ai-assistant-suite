@@ -199,16 +199,12 @@ export class AiAssistantSettingTab extends PluginSettingTab {
         // With one configuration there is nothing to delete or reorder; the three buttons only show from the second one on.
         if (apiConfigs.length > 1) {
             const delButton = actionsContainer.createEl('button', { text: tr('删除当前配置', 'Delete this configuration') });
-            if (apiConfigs.length <= 1) {
-                delButton.disabled = true;
-            } else {
-                delButton.onclick = async () => {
-                    this.plugin.settings.apiConfigs = apiConfigs.filter(c => c !== activeConfig);
-                    this.plugin.settings.activeConfigId = this.plugin.settings.apiConfigs[0].id;
-                    await this.plugin.saveSettings();
-                    this.refresh();
-                };
-            }
+            delButton.onclick = async () => {
+                this.plugin.settings.apiConfigs = apiConfigs.filter(c => c !== activeConfig);
+                this.plugin.settings.activeConfigId = this.plugin.settings.apiConfigs[0].id;
+                await this.plugin.saveSettings();
+                this.refresh();
+            };
 
             // 优先级调整按钮
             const currentIdx = activeConfig ? apiConfigs.indexOf(activeConfig) : -1;

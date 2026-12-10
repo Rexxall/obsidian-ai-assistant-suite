@@ -842,7 +842,7 @@ class AiAssistantSuite extends Plugin {
         // Only a configuration that would really answer; with none usable, the dialog says so.
         const config = this.fallbackChain()[0] || null;
         const provider = config ? providerOf(config) : null;
-        return { config, label: config ? `${this.configLabel(config)} · ${slotOf(config).model || defaultModelOf(provider!.id)}` : '', local: !!config && onThisDevice(config) };
+        return { config, label: config ? `${this.configLabel(config)} · ${slotOf(config).model || (provider!.localAgent ? tr('CLI 默认模型', "the CLI's default") : defaultModelOf(provider!.id))}` : '', local: !!config && onThisDevice(config) };
     }
 
     // 不能合并的原因，点名是哪一篇；能合并时返回 null。只读两篇，不联网
@@ -1249,7 +1249,8 @@ class AiAssistantSuite extends Plugin {
         const provider = providerOf(activeConfig);
         // 辅助模型按这次实际用的配置取：每个配置有自己的辅助模型和主模型，备用切换时也不会把别家的模型名带过去
         const override = modelNameOverride === AUXILIARY_MODEL ? (activeConfig.auxiliaryModelName || '') : modelNameOverride;
-        const slot = { ...slotOf(activeConfig), model: override || slotOf(activeConfig).model || defaultModelOf(provider.id) };
+        // An empty model on a CLI on this computer is passed on empty, so the CLI picks its own (no --model).
+        const slot = { ...slotOf(activeConfig), model: override || slotOf(activeConfig).model || (provider.localAgent ? '' : defaultModelOf(provider.id)) };
         if (provider.id === 'custom' && !provider.baseUrl) {
             throw Object.assign(new Error(tr('还没有填写接口地址，请在设置里填写。', 'No server address yet. Add one in settings.')), { kind: 'no-url' });
         }
@@ -1268,6 +1269,8 @@ class AiAssistantSuite extends Plugin {
                 maxTokens: options.probe ? 16 : 8192,
                 signal: options.signal,
                 timeoutMs: options.timeout || 120000,
+                // Antigravity keeps every conversation, note text included, under ~/.gemini; delete this one when it ends.
+                cleanupConversation: true,
             });
         } catch (error) {
             if (options.signal?.aborted || errorOf(error)?.kind === 'aborted' || this.isCancellationError(error)) throw this.createAbortError();
@@ -2925,10 +2928,9 @@ Make sure the JSON is valid.`) + this.vaultRulesBlock(true) + this.languageHintB
         return roots.some(r => r.toLowerCase() === root);
     }
 
-    // 库里的标签按使用次数从多到少排，常用的排前面，模型更容易沿用；有根白名单时只给白名单里的
-    vaultTagsByUse(): string[] {
+    /** How many notes use each tag (no leading #). The example note's tags are made up, so its uses are not counted. */
+    vaultTagCounts(): Map<string, number> {
         const counts: Record<string, number> = { ...(this.app.metadataCache.getTags() || {}) };
-        // The example note's tags are made up; uses that come only from it are not the user's style.
         for (const file of this.app.vault.getMarkdownFiles?.() || []) {
             if (this.app.metadataCache.getFileCache(file)?.frontmatter?.['ai-assistant-demo'] !== true) continue;
             for (const tag of this.noteTags(file)) {
@@ -2936,8 +2938,13 @@ Make sure the JSON is valid.`) + this.vaultRulesBlock(true) + this.languageHintB
                 if (key && --counts[key] <= 0) delete counts[key];
             }
         }
+        return new Map(Object.entries(counts).map(([tag, count]) => [tag.replace(/^#/, ''), count]));
+    }
+
+    // 库里的标签按使用次数从多到少排，常用的排前面，模型更容易沿用；有根白名单时只给白名单里的
+    vaultTagsByUse(): string[] {
         const roots = this.allowedTagRoots();
-        return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([tag]) => tag.replace(/^#/, '')).filter(tag => this.tagRootAllowed(tag, roots));
+        return [...this.vaultTagCounts()].sort((a, b) => b[1] - a[1]).map(([tag]) => tag).filter(tag => this.tagRootAllowed(tag, roots));
     }
 
     noteTags(file: TFile | null | undefined): string[] {
@@ -3687,10 +3694,28 @@ ${content}`)
         this.normalizeSettings();
         // 从没配过：用钥匙串里已经有的那家；只读名字，不联网
         if (firstRun) this.settings.apiConfigs[0].ai = this.firstRunSlot();
+        const pinned = this.pinCliModels(firstRun);
         const migrated = await this.moveKeysToSecretStorage();
-        if (migrated || upgraded || reshaped) {
+        if (migrated || upgraded || reshaped || pinned) {
             await this.saveSettings();
         }
+    }
+
+    /**
+     * Up to 1.11 an empty model on Claude Code, Codex or Antigravity on this computer was sent as this plugin's
+     * cheap pick (Claude Code: --model haiku). Now an empty model means the CLI chooses. So that saved settings
+     * keep calling the same model, their empty CLI models are written out once; new installs stay empty.
+     * Returns whether settings changed.
+     */
+    pinCliModels(firstRun: boolean): boolean {
+        if (this.settings.cliModelsPinned) return false;
+        this.settings.cliModelsPinned = true;
+        if (firstRun) return false;
+        for (const config of this.settings.apiConfigs) {
+            const provider = providerOf(config);
+            if (provider.localAgent && !config.ai.model) config.ai.model = defaultModelOf(provider.id);
+        }
+        return true;
     }
 
     async saveSettings(): Promise<void> {
