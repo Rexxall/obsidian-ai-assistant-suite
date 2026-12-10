@@ -1,4 +1,5 @@
-// Generated from rex-ai-kit 0.1.0. Do not edit here.
+// Generated from rex-ai-kit 0.5.0. Do not edit here.
+import { redact } from './http';
 import { PROVIDERS } from './catalog';
 import type { Lang } from './i18n';
 import { AiError, type AiErrorKind } from './types';
@@ -78,6 +79,8 @@ export function explainError(e: unknown, lang: Lang = 'en'): string {
 	else if (local && e.kind === 'no-key') advice = a.localMissing;
 	else if (local && e.kind === 'auth') advice = a.localAuth;
 	const who = e.provider ? `${e.provider}${lang === 'en' ? ': ' : '：'}` : '';
-	const said = e.detail && !['images', 'desktop-only', 'busy'].includes(e.detail) ? (lang === 'en' ? ` ${a.said}: ${e.detail}` : `${a.said}：${e.detail}`) : '';
+	// Redacted again here: an AiError built outside the kit may carry the provider's raw words.
+	const detail = e.detail ? redact(e.detail) : '';
+	const said = detail && !['images', 'desktop-only', 'busy'].includes(detail) ? (lang === 'en' ? ` ${a.said}: ${detail}` : `${a.said}：${detail}`) : '';
 	return `${who}${advice}${said}`;
 }

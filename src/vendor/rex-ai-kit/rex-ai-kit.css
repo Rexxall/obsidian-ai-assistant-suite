@@ -24,16 +24,20 @@
 	margin-top: 4px;
 }
 .rak-ai .rak-keyline:empty { display: none; }
-.rak-ai .rak-status.is-ok { color: var(--color-green); }
-.rak-ai .rak-status.is-invalid { color: var(--color-red); }
-.rak-ai .rak-status.is-missing { color: var(--color-orange); }
+/* Status words mix the system colour with the text colour, so they pass 4.5:1 as small text:
+   mostly text colour on light themes (measured 4.8–5.0:1), mostly colour on dark ones (5.7–9:1). */
+.rak-ai { --rak-ok: color-mix(in srgb, var(--color-green) 35%, var(--text-normal)); --rak-bad: color-mix(in srgb, var(--color-red) 60%, var(--text-normal)); --rak-warn: color-mix(in srgb, var(--color-orange) 40%, var(--text-normal)); }
+.theme-dark .rak-ai { --rak-ok: color-mix(in srgb, var(--color-green) 75%, var(--text-normal)); --rak-bad: color-mix(in srgb, var(--color-red) 75%, var(--text-normal)); --rak-warn: color-mix(in srgb, var(--color-orange) 75%, var(--text-normal)); }
+.rak-ai .rak-status.is-ok { color: var(--rak-ok); }
+.rak-ai .rak-status.is-invalid { color: var(--rak-bad); }
+.rak-ai .rak-status.is-missing { color: var(--rak-warn); }
 .rak-ai .rak-balance { color: var(--text-normal); font-variant-numeric: tabular-nums; }
 /* Links stay quiet next to status colours; the accent comes on hover. */
 .rak-ai .rak-link { color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; }
 .rak-ai .rak-link:hover { color: var(--text-accent); }
 .rak-ai .setting-item-description { text-wrap-style: pretty; }
-.rak-ai .rak-expiry { color: var(--color-orange); }
-.rak-ai .rak-warn .setting-item-name { color: var(--color-orange); }
+.rak-ai .rak-expiry { color: var(--rak-warn); }
+.rak-ai .rak-warn .setting-item-name { color: var(--rak-warn); }
 
 .rak-ai .rak-manual { width: 14em; }
 

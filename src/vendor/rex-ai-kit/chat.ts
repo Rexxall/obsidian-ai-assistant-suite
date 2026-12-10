@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.1.0. Do not edit here.
+// Generated from rex-ai-kit 0.5.0. Do not edit here.
 import { completeCli, type CliRunner } from './cli';
 import { ndjsonLines, redact, sseData, toError } from './http';
 import { at, list, num, str } from './json';
@@ -24,6 +24,16 @@ const textOf = (c: ChatMessage['content']): string =>
 		.filter((p): p is Extract<ContentPart, { type: 'text' }> => p.type === 'text')
 		.map((p) => p.text)
 		.join('\n');
+
+/**
+ * Models that only take their default temperature and answer HTTP 400 to any other value: OpenAI's
+ * reasoning models (o-series, gpt-5 and later) and Claude 5 and later. Their requests leave it out,
+ * so a plugin can always pass the temperature it wants. Also matched behind a router prefix.
+ */
+export function fixedTemperature(model: string): boolean {
+	const name = model.trim().toLowerCase().replace(/^(openai|anthropic)\//, '');
+	return /^(o\d|gpt-([5-9]|\d{2,})|claude-[a-z]+-([5-9]|\d{2,}))/.test(name);
+}
 
 /** Headers that carry the key, per protocol. */
 export function authHeaders(provider: Provider, key: string | null): Record<string, string> {
@@ -58,7 +68,7 @@ export function buildRequest(provider: Provider, key: string | null, o: Complete
 			const system = [o.system, o.json ? 'Reply with a single JSON object and nothing else.' : ''].filter(Boolean).join('\n\n');
 			// Long system prompts are cached (reads cost a tenth). Short ones stay plain: a cache write costs 1.25x and needs ~1k tokens to count.
 			if (system) body.system = system.length >= 4000 ? [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }] : system;
-			if (o.temperature !== undefined) body.temperature = o.temperature;
+			if (o.temperature !== undefined && !fixedTemperature(o.model)) body.temperature = o.temperature;
 			if (stream) body.stream = true;
 			return { url: `${base}/messages`, method: 'POST', headers, body: JSON.stringify(body), signal: o.signal };
 		}
@@ -109,7 +119,7 @@ export function buildRequest(provider: Provider, key: string | null, o: Complete
 			const body: Record<string, unknown> = { model: o.model, messages };
 			// OpenAI's current models take max_completion_tokens; most compatible servers still read max_tokens.
 			body[provider.id === 'openai' ? 'max_completion_tokens' : 'max_tokens'] = maxTokens;
-			if (o.temperature !== undefined) body.temperature = o.temperature;
+			if (o.temperature !== undefined && !fixedTemperature(o.model)) body.temperature = o.temperature;
 			if (o.json) body.response_format = { type: 'json_object' };
 			if (stream) {
 				body.stream = true;
@@ -184,7 +194,7 @@ export function parseResponse(provider: Provider, json: unknown): CompleteResult
 }
 
 /** Fold one streamed event into the running result; returns the new text piece, if any. */
-function applyStreamEvent(provider: Provider, ev: unknown, acc: { usage: Usage; stop?: string }): string {
+function applyStreamEvent(provider: Provider, ev: unknown, acc: { usage: Usage; stop?: string | undefined }): string {
 	const type = at(ev, 'type');
 	switch (provider.protocol) {
 		case 'anthropic':
@@ -222,12 +232,12 @@ function applyStreamEvent(provider: Provider, ev: unknown, acc: { usage: Usage; 
 
 export interface CompleteDeps {
 	transport: Transport;
-	/** Streaming transport; when absent or the provider lacks CORS, replies come back in one piece. */
-	stream?: StreamTransport;
+	/** Streaming transport; when absent, or the provider lacks CORS and the transport is not anyOrigin, replies come back in one piece. */
+	stream?: StreamTransport | undefined;
 	/** Runs local agents (Claude Code, Codex). Desktop only. */
-	cli?: CliRunner;
+	cli?: CliRunner | undefined;
 	/** Path override for the local agent program. */
-	cliPath?: string;
+	cliPath?: string | undefined;
 }
 
 /** One completion against any provider. The caller passes the key; nothing here touches storage. */
@@ -257,7 +267,7 @@ async function completeOnce(provider: Provider, key: string | null, o: CompleteO
 	if (provider.protocol === 'cli') return completeCli(provider, o, deps.cli, deps.cliPath);
 	if (provider.needsKey && !key) throw new AiError(`${provider.name}: no API key. Add one in Settings → Keychain.`, 'no-key', undefined, undefined, provider.name);
 	if (!provider.baseUrl) throw new AiError(`${provider.name}: no server address set`, 'bad-response');
-	const canStream = !!(o.onText && deps.stream && provider.cors);
+	const canStream = !!(o.onText && deps.stream && (provider.cors || deps.stream.anyOrigin));
 	if (!canStream) {
 		const res = await deps.transport(buildRequest(provider, key, o, false)).catch((e) => {
 			throw e instanceof AiError ? e : wrapNetwork(e, provider, o.signal);
@@ -280,7 +290,7 @@ async function completeOnce(provider: Provider, key: string | null, o: CompleteO
 		}
 		throw toError({ status: res.status, text, json }, provider.name);
 	}
-	const acc: { usage: Usage; stop?: string } = { usage: {} };
+	const acc: { usage: Usage; stop?: string | undefined } = { usage: {} };
 	let text = '';
 	const events = provider.protocol === 'ollama' ? ndjsonLines(res.chunks) : sseData(res.chunks);
 	try {

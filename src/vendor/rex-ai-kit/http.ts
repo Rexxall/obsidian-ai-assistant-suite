@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.1.0. Do not edit here.
+// Generated from rex-ai-kit 0.5.0. Do not edit here.
 import { at, str } from './json';
 import { AiError, type AiErrorKind, type HttpRequest, type HttpResponse, type StreamTransport, type Transport } from './types';
 
@@ -20,16 +20,21 @@ export function requestUrlTransport(
 ): Transport {
 	return async (req) => {
 		if (req.signal?.aborted) throw new AiError('Cancelled', 'aborted');
-		const run = requestUrl({ url: req.url, method: req.method, headers: req.headers, body: req.body, throw: false });
+		const run = requestUrl({ url: req.url, method: req.method, headers: req.headers, ...(req.body !== undefined ? { body: req.body } : {}), throw: false });
 		const res = await (req.signal ? raceAbort(run, req.signal) : run);
 		return { status: res.status, text: res.text, json: parse(res.text) };
 	};
 }
 
+/** fetch options with only the fields that are set, so strict compiler settings accept them. */
+function fetchInit(req: HttpRequest): RequestInit {
+	return { method: req.method, headers: req.headers, ...(req.body !== undefined ? { body: req.body } : {}), ...(req.signal ? { signal: req.signal } : {}) };
+}
+
 /** Transport over fetch. Used in tests and for CORS-friendly providers. */
 export function fetchTransport(f: typeof fetch): Transport {
 	return async (req) => {
-		const res = await f(req.url, { method: req.method, headers: req.headers, body: req.body, signal: req.signal });
+		const res = await f(req.url, fetchInit(req));
 		const text = await res.text();
 		return { status: res.status, text, json: parse(text) };
 	};
@@ -38,7 +43,7 @@ export function fetchTransport(f: typeof fetch): Transport {
 /** Streaming over fetch: yields decoded text chunks as they arrive. */
 export function fetchStream(f: typeof fetch): StreamTransport {
 	return async (req) => {
-		const res = await f(req.url, { method: req.method, headers: req.headers, body: req.body, signal: req.signal });
+		const res = await f(req.url, fetchInit(req));
 		const body = res.body;
 		if (!res.ok || !body) return { status: res.status, chunks: (async function* () {})(), text: () => res.text() };
 		const reader = body.getReader();

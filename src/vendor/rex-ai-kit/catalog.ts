@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.1.0. Do not edit here.
+// Generated from rex-ai-kit 0.5.0. Do not edit here.
 import type { AiSlot, Provider } from './types';
 
 /**
@@ -207,6 +207,24 @@ export const PROVIDERS: Provider[] = [
 		],
 	},
 	{
+		id: 'antigravity',
+		name: 'Gemini (Antigravity on this computer)',
+		names: { zh: 'Gemini（本机 Antigravity）', ja: 'Gemini（このパソコンの Antigravity）' },
+		group: 'local',
+		protocol: 'cli',
+		baseUrl: '',
+		secretName: '',
+		needsKey: false,
+		modelsPath: null,
+		localAgent: 'agy',
+		hint: 'Runs the Antigravity CLI (agy) you installed and signed in to on this computer, one request at a time. agy saves each conversation in ~/.gemini/antigravity-cli; plugins can delete each one when it ends.',
+		picks: [
+			{ id: 'gemini-4-neon-low', scene: 'cheap', note: 'about 30 s' },
+			{ id: 'gemini-4-neon-medium', scene: 'balanced' },
+			{ id: 'gemini-4-neon-xhigh', scene: 'strong', note: 'several minutes' },
+		],
+	},
+	{
 		id: 'custom',
 		name: 'Other (OpenAI compatible)',
 		names: { zh: '其他（OpenAI 兼容）', ja: 'その他（OpenAI 互換）' },
@@ -232,7 +250,7 @@ export function providerName(p: Pick<Provider, 'name' | 'names'>, lang: 'en' | '
 }
 
 /** Provider with the slot's overrides applied (custom base URL, own Keychain name), named in `lang`. */
-export function resolveProvider(slot: { provider: string; baseUrl?: string; secretName?: string }, lang: 'en' | 'zh' | 'ja' = 'en'): Provider {
+export function resolveProvider(slot: { provider: string; baseUrl?: string | undefined; secretName?: string | undefined }, lang: 'en' | 'zh' | 'ja' = 'en'): Provider {
 	const base = BY_ID.get(slot.provider) ?? BY_ID.get('custom')!;
 	return {
 		...base,
@@ -281,7 +299,7 @@ const hostOf = (url: string): string => {
  * a local port), so Gemini's OpenAI-compatible address becomes native Gemini with the same key.
  * The old Keychain name is kept unless it is the shared one.
  */
-export function slotFromEndpoint(old: { url?: string; provider?: string; model?: string; secretName?: string }): AiSlot {
+export function slotFromEndpoint(old: { url?: string | undefined; provider?: string | undefined; model?: string | undefined; secretName?: string | undefined }): AiSlot {
 	const url = (old.url ?? '').trim();
 	const named = old.provider && old.provider !== 'custom' && BY_ID.has(old.provider) ? old.provider : undefined;
 	const provider = named ?? inferProviderId(url);

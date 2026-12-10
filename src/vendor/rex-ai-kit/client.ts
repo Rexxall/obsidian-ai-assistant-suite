@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.1.0. Do not edit here.
+// Generated from rex-ai-kit 0.5.0. Do not edit here.
 import { checkKey, fetchBalance } from './account';
 import { resolveProvider } from './catalog';
 import { complete } from './chat';
@@ -42,13 +42,13 @@ export function migrateKey(store: Required<Pick<KeyStore, 'getSecret' | 'setSecr
 export interface AiClientOptions {
 	keys?: KeyStore;
 	transport: Transport;
-	stream?: StreamTransport;
+	stream?: StreamTransport | undefined;
 	/** Saved model lists; persist `client.cache.toJSON()` with the plugin data. */
 	cache?: ModelCache;
 	/** Runner for local agents; pass nodeCliRunner() on desktop, leave out on mobile. */
-	cli?: CliRunner;
+	cli?: CliRunner | undefined;
 	/** Language for provider names in the settings and in error messages. Default English. */
-	lang?: Lang;
+	lang?: Lang | undefined;
 }
 
 /** What plugins hold: one object that knows the keys, the transport and the model cache. */
@@ -72,7 +72,7 @@ export class AiClient {
 		return !p.needsKey || !!readKey(this.o.keys, p);
 	}
 
-	complete(slot: AiSlot, opts: Omit<CompleteOptions, 'model'> & { model?: string }): Promise<CompleteResult> {
+	complete(slot: AiSlot, opts: Omit<CompleteOptions, 'model'> & { model?: string | undefined }): Promise<CompleteResult> {
 		const p = this.provider(slot);
 		return complete(p, readKey(this.o.keys, p), { ...opts, model: opts.model ?? slot.model }, { transport: this.o.transport, stream: this.o.stream, cli: this.o.cli, cliPath: slot.baseUrl });
 	}

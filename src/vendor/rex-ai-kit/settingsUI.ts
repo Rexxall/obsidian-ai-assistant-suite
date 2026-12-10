@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.1.0. Do not edit here.
+// Generated from rex-ai-kit 0.5.0. Do not edit here.
 import { type App, DropdownComponent, SecretComponent, Setting } from 'obsidian';
 import { PROVIDERS, getProvider, providerName, resolveProvider } from './catalog';
 import type { AiClient } from './client';
@@ -11,19 +11,19 @@ export interface AiSettingsOptions {
 	app: App;
 	client: AiClient;
 	/** The plugin's saved slot. The UI edits a copy and hands it back through onChange. */
-	slot: AiSlot & { grantExpiry?: string };
-	onChange: (slot: AiSlot & { grantExpiry?: string }) => void | Promise<void>;
+	slot: AiSlot & { grantExpiry?: string | undefined };
+	onChange: (slot: AiSlot & { grantExpiry?: string | undefined }) => void | Promise<void>;
 	/** Which recommendation goes first and becomes the default when switching provider. */
-	scene?: Scene;
-	lang?: Lang;
+	scene?: Scene | undefined;
+	lang?: Lang | undefined;
 	/** Hide providers this plugin cannot use, e.g. ones without image input. */
 	filter?: (p: Provider) => boolean;
 	/** Show a heading row above the group. Default true. */
-	heading?: boolean;
+	heading?: boolean | undefined;
 	/** Mark the content as private, so the Gemini free-tier note shows. */
-	privateContent?: boolean;
+	privateContent?: boolean | undefined;
 	/** Offer Claude Code and Codex on this computer. Off by default; desktop only. */
-	allowLocalAgents?: boolean;
+	allowLocalAgents?: boolean | undefined;
 }
 
 const MANUAL = '__manual__';
@@ -39,7 +39,7 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 	const root = containerEl.createDiv({ cls: 'rak-ai' });
 	let slot = { ...o.slot };
 	let aborter = new AbortController();
-	let status: { kind: KeyStatus | 'idle' | 'busy'; detail?: string } = { kind: 'idle' };
+	let status: { kind: KeyStatus | 'idle' | 'busy'; detail?: string | undefined } = { kind: 'idle' };
 	let balanceText: string | null = null;
 	let modelError: string | null = null;
 	// Chosen "Type a model name…": stays open even when the current model is in the list.
