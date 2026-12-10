@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **AI model picker.** A model you pick from the list is saved, so Test and requests use the model the menu shows. With no model chosen the menu says *Choose a model*; for Claude Code, Codex and Antigravity on this computer it says *Use the CLI's default*, and the program keeps choosing its own model as before. Opening settings never changes a saved model. Gemini through Antigravity (agy) on this computer is now one of the services that need no key (desktop only).
 - **Tag suggestions in two groups:** *Suggest tags for the current note* lists tags your vault already uses (with how many notes use each) apart from new ones, and puts the closest existing tag next to a new tag — `launch` shows `≈ project/launch`, and one click uses that instead. Nothing starts selected; *Settings → Tag suggestions → Pre-select existing tags* selects the existing ones for you. New tags are never selected for you. The add button says how many tags it will add and stays off until you choose one. Chosen tags are tinted, and tag chips keep a focus ring when you move with the keyboard.
 - **Importing an old backup keeps this vault's records:** processing history, merge drafts and undo records already here stay; the backup only adds what this vault does not have.
 - **A results export is refused as settings:** picking the file made by *Export results* in *Import settings* says which file to pick and changes nothing, instead of resetting settings to their defaults.

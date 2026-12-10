@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.0. Do not edit here.
+// Generated from rex-ai-kit 0.5.1. Do not edit here.
 export type Lang = 'en' | 'zh' | 'ja';
 
 const en = {
@@ -23,6 +23,8 @@ const en = {
 	allCount: (n: number, ago: string) => `All · ${n} · ${ago}`,
 	manual: 'Type a model name…',
 	manualPh: 'model-id',
+	noModel: 'Choose a model',
+	cliDefault: "Use the CLI's default",
 	refresh: 'Refresh list',
 	cheap: 'cheap',
 	balanced: 'balanced',
@@ -69,6 +71,8 @@ const zh: Strings = {
 	all: '全部',
 	allCount: (n, ago) => `全部 · ${n} 个 · ${ago}`,
 	manual: '手动输入模型名…',
+	noModel: '选择模型',
+	cliDefault: '用 CLI 自己的默认',
 	refresh: '刷新列表',
 	cheap: '便宜',
 	balanced: '均衡',
@@ -113,6 +117,8 @@ const ja: Strings = {
 	all: 'すべて',
 	allCount: (n, ago) => `すべて · ${n} 件 · ${ago}`,
 	manual: 'モデル名を入力…',
+	noModel: 'モデルを選択',
+	cliDefault: 'CLI の既定を使う',
 	refresh: '一覧を更新',
 	cheap: '安い',
 	balanced: 'バランス',

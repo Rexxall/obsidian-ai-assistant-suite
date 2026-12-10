@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.0. Do not edit here.
+// Generated from rex-ai-kit 0.5.1. Do not edit here.
 import { type App, DropdownComponent, SecretComponent, Setting } from 'obsidian';
 import { PROVIDERS, getProvider, providerName, resolveProvider } from './catalog';
 import type { AiClient } from './client';
@@ -143,6 +143,10 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 			const sel = d.selectEl;
 			const picks = rows.filter((r) => r.pick);
 			const rest = rows.filter((r) => !r.pick);
+			// An empty model is shown as what it is. Local agents treat it as "no --model": the CLI picks.
+			// HTTP services need a model, so there it is only a placeholder until one is chosen.
+			if (p.localAgent) sel.createEl('option', { value: '', text: s.cliDefault });
+			else if (!slot.model) sel.createEl('option', { value: '', text: s.noModel, attr: { disabled: '' } });
 			if (picks.length) {
 				const g = sel.createEl('optgroup', { attr: { label: s.recommended } });
 				for (const r of picks) g.createEl('option', { value: r.id, text: `${r.id} · ${s[r.pick!.scene]}` });
@@ -153,13 +157,8 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 				for (const r of rest) g.createEl('option', { value: r.id, text: r.id });
 			}
 			sel.createEl('option', { value: MANUAL, text: s.manual });
-			const shown = showManual ? MANUAL : slot.model || picks[0]?.id || rest[0]?.id || MANUAL;
-			d.setValue(shown);
-			// No model saved yet but the list shows one: save what is shown, so Test and requests use it.
-			if (!slot.model && shown !== MANUAL) {
-				slot.model = shown;
-				void save();
-			}
+			// Drawing never saves: only the user's own pick does.
+			d.setValue(showManual ? MANUAL : slot.model || '');
 			d.onChange(async (v) => {
 				if (v === MANUAL) {
 					manualMode = true;

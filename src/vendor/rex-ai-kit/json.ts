@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.0. Do not edit here.
+// Generated from rex-ai-kit 0.5.1. Do not edit here.
 /** Typed reads from parsed JSON, so replies from any provider are handled without `any`. */
 
 /** Follow a path of keys and indexes; undefined as soon as a step is missing. */
