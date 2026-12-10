@@ -1,22 +1,15 @@
 <p align="right"><a href="README.md">English</a> · <a href="README_zh.md">中文</a></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/icon-dark.svg"><img src="assets/readme/icon-light.svg" width="96" height="96" alt="AI Assistant Suite のアイコン"></picture></p>
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="AI Assistant Suite：書き散らしたノートを整理します。書き込む項目は自分で選びます。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-ja-dark.png">
+  <img src="assets/readme/hero-ja-light.png" width="100%" alt="AI Assistant Suite：散らかったノートが整う。適用するまで書き込まない。横には、黒い枠に収まり赤ペンの線が一本引かれた、整ったノートの紙。">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/ai-assistant-suite"><b>Obsidian からインストール</b></a> · <a href="https://rexxall.github.io/#ai-assistant-suite">使い方を見る</a></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite の 3 ステップ：未整理のノート。タイトル・タグ・フォルダー・本文の変更案と、それぞれの Apply ボタン。見出しと ToDo リストに整理されたノート。">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-dark.svg">
-  <img src="assets/readme/cards-light.svg" width="100%" alt="提案：タイトル、タグ、フォルダー、整理した本文。確認：チェックした項目だけを書き込みます。モデル：クラウドのキーかローカルモデルを使い、適用した変更は元に戻せます。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-ja-dark.svg">
+  <img src="assets/readme/demo-ja-light.svg" width="100%" alt="AI Assistant Suite の 3 ステップ：散らかったノート。タイトル、タグ、フォルダー、本文の変更案が並び、一つずつ適用できる。見出しと ToDo リストで整ったノート。">
 </picture>
 
 ## 3 ステップで始める

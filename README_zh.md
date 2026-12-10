@@ -1,22 +1,15 @@
 <p align="right"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/icon-dark.svg"><img src="assets/readme/icon-light.svg" width="96" height="96" alt="AI Assistant Suite 图标"></picture></p>
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.svg">
-  <img src="assets/readme/hero-zh-light.svg" width="100%" alt="AI Assistant Suite：乱笔记进去，整齐笔记出来。写进什么，由你勾选。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.png">
+  <img src="assets/readme/hero-zh-light.png" width="100%" alt="AI Assistant Suite：乱笔记进去，整齐笔记出来；点应用之前，什么都不写。旁边是一张整理好的笔记，套着黑框，被一道红笔线划过。">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/ai-assistant-suite"><b>在 Obsidian 里安装</b></a> · <a href="https://rexxall.github.io/#ai-assistant-suite">看它怎么用</a></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="AI Assistant Suite 的三步：一篇乱糟糟的笔记；建议的标题、标签、文件夹和正文改动，每项旁边有“应用”；整理好的笔记，有小标题和待办清单。">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-zh-dark.svg">
-  <img src="assets/readme/cards-zh-light.svg" width="100%" alt="一键建议：标题、标签、文件夹、整理正文。逐项审核：只写入你勾选的那几项。用你的模型：云端密钥或本地模型，随时撤销。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-zh-dark.svg">
+  <img src="assets/readme/demo-zh-light.svg" width="100%" alt="AI Assistant Suite 三步：一篇乱笔记；建议的标题、标签、文件夹和正文改动，每条都能单独应用；整理好的笔记，有小标题和待办清单。">
 </picture>
 
 ## 三步上手
