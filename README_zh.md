@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.png">
-  <img src="assets/readme/hero-zh-light.png" width="100%" alt="AI Assistant Suite：乱笔记进去，整齐笔记出来；点应用之前，什么都不写。旁边是一张整理好的笔记，套着黑框，被一道红笔线划过。">
+  <img src="assets/readme/hero-zh-light.png" width="100%" alt="AI Assistant Suite：乱笔记进去，整齐笔记出来；不点应用，一个字都不改。旁边是一张整理好的笔记，套着黑框，被一道红笔线划过。">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/ai-assistant-suite"><b>在 Obsidian 里安装</b></a> · <a href="https://rexxall.github.io/#ai-assistant-suite">看它怎么用</a></p>
