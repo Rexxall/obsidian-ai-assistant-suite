@@ -48,3 +48,11 @@ test('a skipped part counts as decided, and the one undo record restores the ori
  await f.p.setNoteParts(f.group,d,['meta','tags']);assert.equal(f.task.content.noteApplied,true);assert.equal(f.file.path,'Inbox/Updated.md');
  f.p.assistantSession={tasks:[f.task]};await f.p.rollbackLastChange();assert.equal(f.text,before);assert.equal(f.file.path,'Inbox/note.md');assert.deepEqual([...d.applied],[]);
 });
+test('the text accepted first, with no change picked in the compare view, still lets the other parts be accepted after it',async()=>{
+ const f=fixture(),before=f.text,d=partsDraft(f),proposed='---\n{"owner":"reader","tags":["existing"]}\n---\nTidy body';
+ const diff={id:'diff',type:'diff-preview',content:{file:f.file,originalContent:before,proposedContent:proposed}};f.group.tasks.push(diff);d.diffId='diff';
+ await f.p.setNoteParts(f.group,d,['body']);assert.match(f.text,/Tidy body/);
+ await f.p.setNoteParts(f.group,d,['body','tags']);assert.match(f.text,/Tidy body/);assert.match(f.text,/"tags":\["existing","added"\]/);
+ await f.p.setNoteParts(f.group,d,['tags']);assert.match(f.text,/\nBody$/);assert.match(f.text,/"added"/);
+ await f.p.setNoteParts(f.group,d,[]);assert.equal(f.text,before);
+});

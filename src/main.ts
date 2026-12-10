@@ -1533,7 +1533,8 @@ class AiAssistantSuite extends Plugin {
             if (!wanted.includes('style')) delete draft.styleList;
             // Freeze the text changes that were written; release them when the text is taken back.
             if (diffTask) {
-                if (wanted.includes('body')) diffTask.content.reviewWritten ??= [...(diffTask.content.reviewSelected || (diffTask.content.reviewHunks || []).map(h => h.id))];
+                // Same default as composeNoteGroup: with no hunks picked in the compare view, every hunk was written.
+                if (wanted.includes('body')) diffTask.content.reviewWritten ??= [...(diffTask.content.reviewSelected || (diffTask.content.reviewHunks || this.buildReviewHunks(info.original, diffTask.content.proposedContent!)).map(h => h.id))];
                 else delete diffTask.content.reviewWritten;
             }
             const finished = wanted.length > 0 && Object.keys(info.parts).every(k => wanted.includes(k) || (draft.skipped || []).includes(k));
