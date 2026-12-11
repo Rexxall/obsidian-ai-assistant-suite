@@ -176,7 +176,9 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 				if (wasManual) draw();
 			});
 		});
-		if (showManual || rows.length === 0) {
+		// Only in manual mode: a box beside "Use the CLI's default" or a listed model would change the model behind the
+		// menu's back. With no list yet, the menu's manual entry opens it.
+		if (showManual) {
 			modelRow.addText((t) => {
 				t.setPlaceholder(s.manualPh).setValue(slot.model ?? '');
 				t.inputEl.addClass('rak-manual');
