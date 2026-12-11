@@ -114,3 +114,38 @@ test('after that, and on a fresh install, an empty CLI model stays empty and goe
  assert.equal(sent.slot.model,'');assert.equal(sent.opts.cleanupConversation,true);
  const fresh=load({});await fresh.p.loadSettings();assert.equal(fresh.p.settings.cliModelsPinned,true);
 });
+
+// Codex review of 1.12.0, item 4: importing a backup reordered undo records and doubled one whose fields were in another order.
+test('importing a backup keeps undo records newest first and adds a record only once, whatever the order of its fields',async()=>{
+ const A={id:'rollback-a',timestamp:1,filePath:'A.md',originalContent:'a',appliedContent:'a2'};
+ const B={id:'rollback-b',timestamp:2,filePath:'B.md',originalContent:'b',appliedContent:'b2'};
+ const f=load({rollbackHistory:[A]});await f.p.loadSettings();
+ const merged=f.p.mergeImportedSettings({rollbackHistory:[B,A]});
+ assert.deepEqual(plain(merged.rollbackHistory).map(r=>r.id),['rollback-b','rollback-a'],'the later edit is undone first');
+ const g=load({rollbackHistory:[B]});await g.p.loadSettings();
+ const reordered={appliedContent:'b2',originalContent:'b',filePath:'B.md',timestamp:2,id:'rollback-b'};
+ assert.deepEqual(plain(g.p.mergeImportedSettings({rollbackHistory:[reordered]}).rollbackHistory).map(r=>r.id),['rollback-b']);
+});
+
+// Codex review of 1.12.0, item 5: after resetting settings, a chosen "CLI's default" became haiku on the next load;
+// an imported 1.11 backup used the CLI's default until a reload, then haiku.
+test('an empty CLI model chosen after a reset stays empty, and an imported 1.11 backup keeps its cheap pick right away',async()=>{
+ const f=load({activeConfigId:'b',apiConfigs:[{id:'b',name:'',ai:{provider:'deepseek',model:''},enabled:true}],cliModelsPinned:true});await f.p.loadSettings();
+ await f.p.resetSettings();
+ f.p.settings.apiConfigs=[{id:'a',name:'',ai:{provider:'claude-code',model:''},enabled:true}];f.p.settings.activeConfigId='a';
+ await f.p.saveSettings();
+ const again=load(f.saved);await again.p.loadSettings();assert.equal(again.p.settings.apiConfigs[0].ai.model,'');
+ const merged=again.p.mergeImportedSettings({apiConfigs:[{id:'x',name:'',ai:{provider:'claude-code',model:''},enabled:true}]});
+ assert.equal(merged.apiConfigs[0].ai.model,'haiku');assert.equal(merged.cliModelsPinned,true);
+});
+
+// Codex review of 1.12.0, section 3.
+test('a settings file with no connections keeps this device\'s connections; an empty Ollama model is never sent',async()=>{
+ const f=load({activeConfigId:'o',apiConfigs:[{id:'o',name:'',ai:{provider:'ollama',model:'llama'},enabled:true}],cliModelsPinned:true});await f.p.loadSettings();
+ const merged=f.p.mergeImportedSettings({ignoredFolders:'Archive'});
+ assert.equal(merged.apiConfigs[0].ai.provider,'ollama');assert.equal(merged.activeConfigId,'o');
+ const g=load({activeConfigId:'o',apiConfigs:[{id:'o',name:'',ai:{provider:'ollama',model:''},enabled:true}],cliModelsPinned:true});await g.p.loadSettings();
+ let sent=false;g.p.aiClient=()=>({complete:async()=>{sent=true;return {text:'ok'};}});
+ await assert.rejects(g.p._callSingleConfig('hi',null,false,g.p.settings.apiConfigs[0]),/No model|还没有选模型/);
+ assert.equal(sent,false);
+});

@@ -144,6 +144,11 @@ export function describeApiProblem(kind: string, config: ApiConfig | null = null
         'aborted': [tr('已取消。', 'Cancelled.'), tr('需要时再点一次。', 'Run it again when you need it.')],
         'other': [tr(`连接失败。${detail}`, `Connection failed.${detail}`), tr('复制诊断信息，对照服务商文档检查。', 'Copy the diagnostics and compare them with the provider\'s docs.')],
     };
+    // A CLI on this computer has no key: "no key" means the program was not found, "auth" that it is not signed in.
+    if (provider?.localAgent && (kind === 'no-key' || kind === 'auth')) {
+        const message = kind === 'no-key' ? tr(`这台电脑上找不到 ${name}。`, `${name} was not found on this computer.`) : tr(`${name} 还没有登录。`, `${name} is not signed in.`);
+        return { kind, message, next: tr('先装好它，在终端里登录一次；装在别处时在“高级”里填它的路径。', 'Install it and sign in once in a terminal; if it is installed elsewhere, set its path under Advanced.'), keyPage: '' };
+    }
     const [message, next] = table[kind] || table.other;
     return { kind, message, next, keyPage: kind === 'no-key' || kind === 'auth' || kind === 'quota' ? keyPage : '' };
 }
@@ -565,6 +570,8 @@ export const DEFAULT_SETTINGS: Settings = {
     taggerDropParentTags: false,
     // 建议卡里库里已有的标签是否预先勾上；默认不勾，用户自己点才加
     taggerPreselectExisting: false,
+    // New settings and reset settings are already in the current meaning of an empty CLI model.
+    cliModelsPinned: true,
     // 把过长的英文标签翻成短的中文标签；英文界面下默认不翻
     taggerEnableTranslation: isChineseInterface(),
     taggerTranslationTargetLanguage: tr('中文', 'English'),

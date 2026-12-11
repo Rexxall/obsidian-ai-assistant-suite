@@ -251,3 +251,14 @@ test('the "closest existing tag" list leaves out tags only the example note carr
  p.app.vault.getMarkdownFiles=()=>[demo];
  assert.deepEqual(plain([...p.vaultTagCounts()]),[['project/launch',3]]);
 });
+
+// Codex review of 1.12.0, item 8: every tag lookup read the metadata of every note in the vault.
+test('the vault is looked through for the example note once, not on every tag lookup; tags in its text are left out too',()=>{
+ const {p}=fixture();const files=Array.from({length:1000},(_,i)=>({path:`n${i}.md`}));const demo={path:'AI Assistant Suite example.md'};files.push(demo);
+ let reads=0;
+ p.app.metadataCache.getTags=()=>({'#example/todo':1,'#work':5});
+ p.app.metadataCache.getFileCache=f=>{reads++;return f===demo?{frontmatter:{'ai-assistant-demo':true},tags:[{tag:'#example/todo'}]}:{frontmatter:{}};};
+ p.app.vault.getMarkdownFiles=()=>files;
+ for(let i=0;i<5;i++)assert.deepEqual(plain([...p.vaultTagCounts()]),[['work',5]]);
+ assert.ok(reads<=files.length+20,`${reads} metadata reads for 5 lookups (one look through is ${files.length})`);
+});

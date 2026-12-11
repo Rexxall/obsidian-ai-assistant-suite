@@ -110,6 +110,16 @@ interface NotebookMarks {
 type LegacyAssistantView = AssistantView & { history?: unknown[] };
 
 /** Passed as the model override: use the helper model of whichever configuration answers. */
+/** Up to 1.11 an empty model on a CLI on this computer was sent as the plugin's cheap pick (Claude Code: haiku); writes that model in. */
+function pinEmptyCliModels(configs: unknown[]): void {
+    for (const config of configs) {
+        const ai = at(config, 'ai');
+        if (!isRecord(ai) || typeof ai.provider !== 'string' || ai.model) continue;
+        const provider = providerOf(config as ApiConfig);
+        if (provider.localAgent) ai.model = defaultModelOf(provider.id);
+    }
+}
+
 const AUXILIARY_MODEL = '\u0000auxiliary';
 
 /** Where a batch sends notes, in order. */
@@ -123,6 +133,8 @@ class AiAssistantSuite extends Plugin {
     static furigana = { withoutFurigana, dropEchoedRules, onlyFuriganaAdded };
     static prompts = { ...promptVersions, keys: promptVersions.PROMPT_KEYS, defaults: PROMPT_DEFAULTS, shipped: SHIPPED_PROMPT_DEFAULTS };
     view: AssistantView | null = null;
+    /** Paths of the example notes, found once a session (see demoNotePaths). */
+    demoPaths: Map<string, TFile> | null = null;
 
     debounceTimers = new Map<string, number>(); // 添加防抖定时器
     promptsCleaned = false;
@@ -388,6 +400,11 @@ class AiAssistantSuite extends Plugin {
         const existingConfigs = new Map<unknown, ApiConfig>((this.settings.apiConfigs || []).map(config => [config.id, config]));
         const merged: Settings = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) as Settings, importedSettings);
         const importedConfigs = at(importedSettings, 'apiConfigs');
+        // A file with no connections in it leaves this device's connections as they are.
+        if (!Array.isArray(importedConfigs)) {
+            merged.apiConfigs = this.settings.apiConfigs;
+            merged.activeConfigId = this.settings.activeConfigId;
+        }
         if (Array.isArray(importedConfigs)) {
             // Each imported config is checked by normalizeSettings() when the settings are applied.
             merged.apiConfigs = (importedConfigs as unknown[]).map((config: unknown) => {
@@ -403,14 +420,35 @@ class AiAssistantSuite extends Plugin {
                 return config;
             }) as ApiConfig[];
         }
+        // A backup from 1.11 meant "the plugin's cheap pick" by an empty CLI model: it keeps meaning that.
+        if (at(importedSettings, 'cliModelsPinned') !== true && Array.isArray(merged.apiConfigs)) pinEmptyCliModels(merged.apiConfigs);
+        merged.cliModelsPinned = true;
         // 这库自己的记录（处理记录、合并草稿、撤销）：本库的全部留着，旧备份里本库没有的才补进来，不整份替换
         const local = this.settings as Partial<Settings>;
+        // A record is the same one by its id (or, without one, by its content whatever the order of its fields), and
+        // every list stays newest first by its time, so "undo last change" still undoes the latest one.
+        const sameKey = (entry: unknown): string => {
+            const id = at(entry, 'id');
+            if (typeof id === 'string' && id) return `id:${id}`;
+            return JSON.stringify(entry, (_k, v: unknown) => (isRecord(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v));
+        };
+        const timeOf = (entry: unknown): number => {
+            const t = at(entry, 'timestamp') ?? at(entry, 'at');
+            return typeof t === 'number' ? t : -Infinity;
+        };
+        const limits = { processingHistory: 100, mergeDrafts: 10, rollbackHistory: 30, rollbackRedoHistory: 30 } as const;
         for (const key of ['processingHistory', 'mergeDrafts', 'rollbackHistory', 'rollbackRedoHistory'] as const) {
             const incoming = at(importedSettings, key);
             const own = (local[key] ?? []) as unknown[];
-            const seen = new Set(own.map((entry) => JSON.stringify(entry)));
-            const extra = Array.isArray(incoming) ? (incoming as unknown[]).filter((entry) => !seen.has(JSON.stringify(entry))) : [];
-            (merged as unknown as Record<string, unknown>)[key] = [...own, ...extra];
+            const seen = new Set(own.map(sameKey));
+            const extra: unknown[] = [];
+            for (const entry of Array.isArray(incoming) ? incoming as unknown[] : []) {
+                const k = sameKey(entry);
+                if (!seen.has(k)) { seen.add(k); extra.push(entry); }
+            }
+            const all = [...own, ...extra].map((entry, index) => ({ entry, index }));
+            all.sort((x, y) => timeOf(y.entry) - timeOf(x.entry) || x.index - y.index);
+            (merged as unknown as Record<string, unknown>)[key] = all.map(x => x.entry).slice(0, extra.length ? limits[key] : undefined);
         }
         return merged;
     }
@@ -567,6 +605,7 @@ class AiAssistantSuite extends Plugin {
         });
 
         // 文件列表右键：一篇时再挑一篇，选中两篇时直接用这两篇
+        this.watchDemoNotes();
         this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
             if (!isNote(file)) return;
             menu.addItem(item => item.setTitle(tr('与另一篇生成合并草稿…', 'Merge with another note…')).setIcon('git-merge').onClick(() => this.startMergeDraft(file)));
@@ -946,7 +985,8 @@ class AiAssistantSuite extends Plugin {
             return { valid: false, ...describeApiProblem('no-model', config), checks: connectionChecks('no-model', null, false) };
         }
         try {
-            await this._callSingleConfig('Reply with OK.', null, false, config, { probe: true, timeout: 20000 });
+            // A CLI on this computer starts a whole program (Antigravity's cheap model takes about 30 s): test it with the request time limit.
+            await this._callSingleConfig('Reply with OK.', null, false, config, { probe: true, timeout: provider.localAgent ? 120000 : 20000 });
             this.lastApiProblem = null;
             return { valid: true, kind: 'ok', checks: connectionChecks('ok') };
         } catch (error) {
@@ -1253,6 +1293,10 @@ class AiAssistantSuite extends Plugin {
         const slot = { ...slotOf(activeConfig), model: override || slotOf(activeConfig).model || (provider.localAgent ? '' : defaultModelOf(provider.id)) };
         if (provider.id === 'custom' && !provider.baseUrl) {
             throw Object.assign(new Error(tr('还没有填写接口地址，请在设置里填写。', 'No server address yet. Add one in settings.')), { kind: 'no-url' });
+        }
+        // Same rule as Test: a service with no model and no default of its own (Ollama, LM Studio, other) is not sent a request.
+        if (!slot.model && !provider.localAgent) {
+            throw Object.assign(new Error(tr('还没有选模型，请在设置里选择。', 'No model is chosen yet. Choose one in settings.')), { kind: 'no-model' });
         }
         if (!this.hasStoredApiKey(activeConfig)) {
             throw Object.assign(new Error(tr(`还没有选 ${provider.name} 的密钥，请在设置里选择。`, `No ${provider.name} key is chosen yet. Choose one in settings.`)), { kind: 'no-key' });
@@ -2931,14 +2975,41 @@ Make sure the JSON is valid.`) + this.vaultRulesBlock(true) + this.languageHintB
     /** How many notes use each tag (no leading #). The example note's tags are made up, so its uses are not counted. */
     vaultTagCounts(): Map<string, number> {
         const counts: Record<string, number> = { ...(this.app.metadataCache.getTags() || {}) };
-        for (const file of this.app.vault.getMarkdownFiles?.() || []) {
-            if (this.app.metadataCache.getFileCache(file)?.frontmatter?.['ai-assistant-demo'] !== true) continue;
-            for (const tag of this.noteTags(file)) {
+        for (const file of this.demoNotes()) {
+            const cache = this.app.metadataCache.getFileCache(file);
+            // Tags in the properties and in the text, each counted once per note, as Obsidian counts them.
+            const inBody = (cache?.tags ?? []).map(t => t.tag.replace(/^#/, ''));
+            for (const tag of new Set([...this.noteTags(file), ...inBody])) {
                 const key = Object.keys(counts).find(k => k.replace(/^#/, '').toLowerCase() === tag.toLowerCase());
                 if (key && --counts[key] <= 0) delete counts[key];
             }
         }
         return new Map(Object.entries(counts).map(([tag, count]) => [tag.replace(/^#/, ''), count]));
+    }
+
+    /** The example notes. The vault is looked through once a session; renames, deletes and edits keep the list current. */
+    demoNotes(): TFile[] {
+        if (!this.demoPaths) {
+            this.demoPaths = new Map();
+            for (const file of this.app.vault.getMarkdownFiles?.() || []) {
+                if (this.app.metadataCache.getFileCache(file)?.frontmatter?.['ai-assistant-demo'] === true) this.demoPaths.set(file.path, file);
+            }
+        }
+        return [...this.demoPaths.values()];
+    }
+
+    /** Keeps demoNotes() current without looking through the vault again. */
+    watchDemoNotes(): void {
+        this.registerEvent(this.app.metadataCache.on('changed', (file: TFile, _data: string, cache: { frontmatter?: Record<string, unknown> } | null) => {
+            if (!this.demoPaths) return;
+            if (cache?.frontmatter?.['ai-assistant-demo'] === true) this.demoPaths.set(file.path, file);
+            else this.demoPaths.delete(file.path);
+        }));
+        this.registerEvent(this.app.vault.on('rename', (file: TAbstractFile, oldPath: string) => {
+            const known = this.demoPaths?.get(oldPath);
+            if (known && this.demoPaths) { this.demoPaths.delete(oldPath); this.demoPaths.set(file.path, known); }
+        }));
+        this.registerEvent(this.app.vault.on('delete', (file: TAbstractFile) => { this.demoPaths?.delete(file.path); }));
     }
 
     // 库里的标签按使用次数从多到少排，常用的排前面，模型更容易沿用；有根白名单时只给白名单里的
@@ -3694,7 +3765,7 @@ ${content}`)
         this.normalizeSettings();
         // 从没配过：用钥匙串里已经有的那家；只读名字，不联网
         if (firstRun) this.settings.apiConfigs[0].ai = this.firstRunSlot();
-        const pinned = this.pinCliModels(firstRun);
+        const pinned = this.pinCliModels(firstRun, at(stored, 'cliModelsPinned') === true);
         const migrated = await this.moveKeysToSecretStorage();
         if (migrated || upgraded || reshaped || pinned) {
             await this.saveSettings();
@@ -3707,15 +3778,18 @@ ${content}`)
      * keep calling the same model, their empty CLI models are written out once; new installs stay empty.
      * Returns whether settings changed.
      */
-    pinCliModels(firstRun: boolean): boolean {
-        if (this.settings.cliModelsPinned) return false;
+    pinCliModels(firstRun: boolean, storedPinned: boolean): boolean {
+        // Decided by what was stored, not by the defaults merged over it: settings saved by 1.11 have no flag.
+        if (storedPinned || firstRun) { this.settings.cliModelsPinned = true; return false; }
         this.settings.cliModelsPinned = true;
-        if (firstRun) return false;
-        for (const config of this.settings.apiConfigs) {
-            const provider = providerOf(config);
-            if (provider.localAgent && !config.ai.model) config.ai.model = defaultModelOf(provider.id);
-        }
+        pinEmptyCliModels(this.settings.apiConfigs);
         return true;
+    }
+
+    /** Back to the defaults, saved; an empty CLI model then already means the CLI's own pick. */
+    async resetSettings(): Promise<void> {
+        this.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) as Settings;
+        await this.saveSettings();
     }
 
     async saveSettings(): Promise<void> {

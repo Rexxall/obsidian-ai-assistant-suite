@@ -564,7 +564,7 @@ export class AssistantView extends ItemView {
             const rows = Array.from(root?.querySelectorAll<HTMLElement>('.vertical-tab-content .setting-item') ?? []);
             const row = rows.find(r => r.querySelector('.setting-item-name')?.textContent?.trim() === name);
             if (row) row.click();
-            else if (++tries < 20) window.setTimeout(open, 50);
+            else if (++tries < 60) window.setTimeout(open, 50);
         };
         window.setTimeout(open, 50);
     }
@@ -1257,11 +1257,15 @@ export class AssistantView extends ItemView {
         container.addClass('ai-assistant-tag-choices');
         // Without the example note's made-up tags, so "≈ example/todo" is never offered.
         const counts = this.plugin.vaultTagCounts();
-        const library = [...counts.keys()];
+        // Only tags under the allowed roots can be offered as the closest existing one.
+        const roots = this.plugin.allowedTagRoots();
+        const library = [...counts.keys()].filter(tag => this.plugin.tagRootAllowed(tag, roots));
         const selected = initialTagSelection(suggestions, !!this.plugin.settings.taggerPreselectExisting);
         const known = suggestions.filter(s => !s.is_new);
         const shown = new Set(known.map(s => s.final));
         const fresh = suggestions.filter(s => s.is_new);
+        // One chip per tag: a swap onto a tag that already has a chip uses that chip.
+        const chipOf = new Map<string, HTMLElement>();
         const chip = (list: HTMLElement, tag: string, isNew: boolean) => {
             const button = list.createEl('button', {
                 cls: `ai-assistant-tag-chip${isNew ? ' is-new' : ''}`,
@@ -1271,12 +1275,13 @@ export class AssistantView extends ItemView {
             const used = counts.get(tag);
             if (!isNew && used) button.createSpan({ cls: 'ai-assistant-tag-count', text: String(used) });
             button.addEventListener('click', () => {
-                const on = button.getAttribute('aria-pressed') !== 'true';
-                button.setAttribute('aria-pressed', String(on));
+                const on = !selected.has(tag);
                 if (on) selected.add(tag);
                 else selected.delete(tag);
+                button.setAttribute('aria-pressed', String(on));
                 onChange();
             });
+            chipOf.set(tag, button);
             return button;
         };
         const group = (label: string, items: TagSuggestion[], isNew: boolean) => {
@@ -1295,11 +1300,13 @@ export class AssistantView extends ItemView {
                 });
                 swap.addEventListener('click', () => {
                     selected.delete(suggestion.final);
+                    chipOf.delete(suggestion.final);
                     selected.add(near);
                     button.remove();
                     swap.remove();
-                    const kept = chip(row, near, false);
-                    kept.addClass('is-swapped');
+                    const existing = chipOf.get(near);
+                    if (existing) existing.setAttribute('aria-pressed', 'true');
+                    else chip(row, near, false).addClass('is-swapped');
                     onChange();
                 });
             }
@@ -1321,7 +1328,9 @@ export class AssistantView extends ItemView {
         confirmButton.addEventListener("click", () => void (async () => {
             if (selectedTags.size === 0) return new Notice(tr("没有选择任何标签。", 'No tags selected.'));
 
-            const tagsToAdd = Array.from(selectedTags);
+            // The allowed roots are checked once more right before writing.
+            const roots = this.plugin.allowedTagRoots();
+            const tagsToAdd = Array.from(selectedTags).filter(tag => this.plugin.tagRootAllowed(tag, roots));
             let notice = new Notice(tr(`正在更新笔记标签...`, `Updating tags…`), 0);
             try {
                 await this.plugin.app.fileManager.processFrontMatter(task.content.file!, (fm: { tags?: unknown[] | string | null }) => {
@@ -1539,7 +1548,9 @@ export class AssistantView extends ItemView {
         confirmButton.addEventListener("click", () => void (async () => {
             if (selectedTags.size === 0) return new Notice(tr("没有选择任何标签。", 'No tags selected.'));
 
-            const tagsToAdd = Array.from(selectedTags);
+            // The allowed roots are checked once more right before writing.
+            const roots = this.plugin.allowedTagRoots();
+            const tagsToAdd = Array.from(selectedTags).filter(tag => this.plugin.tagRootAllowed(tag, roots));
             let updateNotice = new Notice(tr(`正在更新笔记标签...`, `Updating tags…`), 0);
             try {
                 await this.plugin.app.fileManager.processFrontMatter(file, (fm: { tags?: unknown[] | string | null }) => {

@@ -1,12 +1,11 @@
 import { Notice, Platform, PluginSettingTab, SettingPage, Setting, setIcon } from 'obsidian';
 import type { App, SettingDefinitionItem } from 'obsidian';
 import { renderAiSettings } from './vendor/rex-ai-kit/settingsUI';
-import { DEFAULT_SETTINGS, aiLang, confirmAction, isResultsExport, isSettingsBackup, defaultModelOf, isLoopbackUrl, providerLabel, providerOf, slotOf, tr } from './shared';
+import { aiLang, confirmAction, isResultsExport, isSettingsBackup, defaultModelOf, isLoopbackUrl, providerLabel, providerOf, slotOf, tr } from './shared';
 import { PromptCompareModal, PromptEditModal } from './modals';
 import type { PromptKey } from './prompt-versions';
 import { at } from './vendor/rex-ai-kit/json';
 import type AiAssistantSuite from './main';
-import type { Settings } from './types';
 
 /** Free-text style settings drawn by one shared row builder. */
 type StyleTextKey = 'styleSubtitleClass' | 'styleCardClass' | 'styleCardFolders' | 'styleAgedRules';
@@ -309,7 +308,7 @@ export class AiAssistantSettingTab extends PluginSettingTab {
             .setName(tr('辅助模型', 'Helper model'))
             .setDesc(tr('翻译标签、快捷动作和自定义动作用它；留空就用主模型。', 'Used for translating tags, quick actions and custom actions. Leave empty to use the main model.'))
             .addText(text => text
-                .setPlaceholder(slotOf(activeConfig).model || defaultModelOf(provider.id))
+                .setPlaceholder(slotOf(activeConfig).model || (provider.localAgent ? tr('主模型', 'Main model') : defaultModelOf(provider.id)))
                 .setValue(activeConfig.auxiliaryModelName || '')
                 .onChange(async (value) => {
                     activeConfig.auxiliaryModelName = value.trim();
@@ -852,8 +851,7 @@ export class AiAssistantSettingTab extends PluginSettingTab {
         const confirmed = await confirmAction(this.app, tr('确定要重置所有设置为默认值吗？此操作不可撤销。', 'Reset every setting to its default? This cannot be undone.'), tr('重置', 'Reset'));
         if (confirmed) {
             // 深拷贝默认值，结构就是 Settings
-            this.plugin.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) as Settings;
-            await this.plugin.saveSettings();
+            await this.plugin.resetSettings();
             this.refresh();
             new Notice(tr('设置已重置为默认值！', 'Settings reset to defaults.'), 3000);
         }
