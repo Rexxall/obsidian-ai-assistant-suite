@@ -257,9 +257,11 @@ export async function complete(provider: Provider, key: string | null, o: Comple
 		ctl.abort();
 	}, o.timeoutMs);
 	try {
-		return await completeOnce(provider, key, { ...o, signal: ctl.signal }, { ...deps, userSignal: o.signal });
+		// The caller's own cancel, never the time limit: without one, a signal that never fires.
+		return await completeOnce(provider, key, { ...o, signal: ctl.signal }, { ...deps, userSignal: o.signal ?? new AbortController().signal });
 	} catch (e) {
-		if (timedOut) throw new AiError(`${provider.name}: no reply after ${Math.round(o.timeoutMs / 1000)} s`, 'timeout', undefined, undefined, provider.name);
+		// A cancel or another error stays what it was; only an abort the time limit caused is reported as a timeout.
+		if (timedOut && !o.signal?.aborted && e instanceof AiError && e.kind === 'aborted') throw new AiError(`${provider.name}: no reply after ${Math.round(o.timeoutMs / 1000)} s`, 'timeout', undefined, undefined, provider.name);
 		throw e;
 	} finally {
 		window.clearTimeout(timer);

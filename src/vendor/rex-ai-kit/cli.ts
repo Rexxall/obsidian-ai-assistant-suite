@@ -154,7 +154,12 @@ async function cleanupConversation(provider: Provider, runner: CliRunner, exe: s
 	// Said to the user, not only to the console: a copy of what was sent may still be on this computer.
 	const tell = (message: string) => {
 		console.warn(`[rex-ai-kit] ${message}`);
-		warn?.(message);
+		// A failing notice must not stop cleanup or leave the agent marked busy.
+		try {
+			warn?.(message);
+		} catch {
+			// Already in the console.
+		}
 	};
 	if (!id) {
 		tell(`${provider.name} may have kept a copy of this request: no conversation id came back, so nothing was deleted. Run "agy conversations list" to check.`);
@@ -211,15 +216,18 @@ export async function completeCli(provider: Provider, o: CompleteOptions, runner
 			throw new AiError(`${provider.name}: ended without a final result`, 'bad-response', undefined, undefined, provider.name);
 		}
 		// agy ends a turn "successfully" with no text when it tried a tool that headless mode refuses.
-		if (provider.localAgent === 'agy' && !acc.text.trim()) {
+		if (provider.localAgent === 'agy' && !(acc.finalText ?? acc.text).trim()) {
 			const msg = stderr.trim().split('\n').slice(-2).join(' ').slice(0, 300);
 			throw new AiError(`${provider.name}: no answer${msg ? ` (${msg})` : ''}`, 'bad-response', undefined, msg || undefined, provider.name);
 		}
 		result = { text: acc.finalText ?? acc.text, usage: acc.usage, stop: acc.stop };
 	} finally {
 		// Also after an error or a cancel: the agent may have saved the prompt already.
-		if (ran && o.cleanupConversation && provider.localAgent === 'agy') await cleanupConversation(provider, runner, exe, acc.conversationId, warn);
-		busy = false;
+		try {
+			if (ran && o.cleanupConversation && provider.localAgent === 'agy') await cleanupConversation(provider, runner, exe, acc.conversationId, warn);
+		} finally {
+			busy = false;
+		}
 	}
 	// Cleanup can take a while; a cancel pressed meanwhile must still stop the caller from using the answer.
 	// Only the user's cancel counts here: a time limit running out during cleanup does not throw away a finished answer.
