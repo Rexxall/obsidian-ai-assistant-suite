@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.2. Do not edit here.
+// Generated from rex-ai-kit 0.5.3. Do not edit here.
 /**
  * Local agents: run the Claude Code or Codex CLI the user installed and signed in to.
  *
@@ -76,6 +76,8 @@ export interface CliAcc {
 	stop?: string | undefined;
 	error?: string | undefined;
 	streamed: boolean;
+	/** agy: the whole answer from the final result line, which wins over the streamed pieces. */
+	finalText?: string | undefined;
 	/** agy: the conversation id this run printed; null once two lines disagree. */
 	conversationId?: string | null | undefined;
 }
@@ -122,7 +124,10 @@ export function applyCliLine(provider: Provider, ev: unknown, acc: CliAcc): stri
 			acc.stop = ok ? 'stop' : 'error';
 			if (!ok) acc.error = str(at(ev, 'result', 'error')) ?? 'failed';
 			const response = str(at(ev, 'result', 'response'));
-			if (ok && !acc.streamed && response) return response;
+			if (ok && response) {
+				if (!acc.streamed) return response;
+				acc.finalText = response;
+			}
 		}
 		return '';
 	}
@@ -145,22 +150,27 @@ export interface CliRunner {
 }
 
 /** Delete the conversation this run made. Never throws: the answer matters more than the cleanup. */
-async function cleanupConversation(provider: Provider, runner: CliRunner, exe: string, id: string | null | undefined): Promise<void> {
+async function cleanupConversation(provider: Provider, runner: CliRunner, exe: string, id: string | null | undefined, warn?: (message: string) => void): Promise<void> {
+	// Said to the user, not only to the console: a copy of what was sent may still be on this computer.
+	const tell = (message: string) => {
+		console.warn(`[rex-ai-kit] ${message}`);
+		warn?.(message);
+	};
 	if (!id) {
-		console.warn(`[rex-ai-kit] ${provider.name}: no clear conversation id in the output; nothing deleted.`);
+		tell(`${provider.name} may have kept a copy of this request: no conversation id came back, so nothing was deleted. Run "agy conversations list" to check.`);
 		return;
 	}
 	if (!runner.deleteConversation) return;
 	try {
 		await runner.deleteConversation(exe, id);
 	} catch (e) {
-		console.warn(`[rex-ai-kit] ${provider.name}: could not delete conversation ${id}:`, e instanceof Error ? e.message : e);
+		tell(`${provider.name} kept a copy of this request: deleting it failed (${e instanceof Error ? e.message : String(e)}). Run "agy conversations clean -y ${id}".`);
 	}
 }
 
 let busy = false;
 
-export async function completeCli(provider: Provider, o: CompleteOptions, runner: CliRunner | undefined, exeOverride?: string): Promise<CompleteResult> {
+export async function completeCli(provider: Provider, o: CompleteOptions, runner: CliRunner | undefined, exeOverride?: string, warn?: (message: string) => void, userSignal?: AbortSignal): Promise<CompleteResult> {
 	if (!runner) throw new AiError(`${provider.name} only works in Obsidian on a computer.`, 'bad-response', undefined, 'desktop-only', provider.name);
 	const exe = await runner.find(provider.localAgent!, exeOverride);
 	if (!exe) throw new AiError(`${provider.name}: not found on this computer. Install it and sign in once in a terminal, or set its path under Advanced.`, 'no-key', undefined, undefined, provider.name);
@@ -205,14 +215,15 @@ export async function completeCli(provider: Provider, o: CompleteOptions, runner
 			const msg = stderr.trim().split('\n').slice(-2).join(' ').slice(0, 300);
 			throw new AiError(`${provider.name}: no answer${msg ? ` (${msg})` : ''}`, 'bad-response', undefined, msg || undefined, provider.name);
 		}
-		result = { text: acc.text, usage: acc.usage, stop: acc.stop };
+		result = { text: acc.finalText ?? acc.text, usage: acc.usage, stop: acc.stop };
 	} finally {
 		// Also after an error or a cancel: the agent may have saved the prompt already.
-		if (ran && o.cleanupConversation && provider.localAgent === 'agy') await cleanupConversation(provider, runner, exe, acc.conversationId);
+		if (ran && o.cleanupConversation && provider.localAgent === 'agy') await cleanupConversation(provider, runner, exe, acc.conversationId, warn);
 		busy = false;
 	}
 	// Cleanup can take a while; a cancel pressed meanwhile must still stop the caller from using the answer.
-	if (o.signal?.aborted) throw new AiError('Cancelled', 'aborted');
+	// Only the user's cancel counts here: a time limit running out during cleanup does not throw away a finished answer.
+	if ((userSignal ?? o.signal)?.aborted) throw new AiError('Cancelled', 'aborted');
 	return result;
 }
 

@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.2. Do not edit here.
+// Generated from rex-ai-kit 0.5.3. Do not edit here.
 /** The four wire formats every provider speaks one of. */
 export type Protocol = 'openai' | 'anthropic' | 'gemini' | 'ollama' | 'cli';
 

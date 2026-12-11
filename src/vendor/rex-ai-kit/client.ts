@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.2. Do not edit here.
+// Generated from rex-ai-kit 0.5.3. Do not edit here.
 import { checkKey, fetchBalance } from './account';
 import { resolveProvider } from './catalog';
 import { complete } from './chat';
@@ -49,6 +49,8 @@ export interface AiClientOptions {
 	cli?: CliRunner | undefined;
 	/** Language for provider names in the settings and in error messages. Default English. */
 	lang?: Lang | undefined;
+	/** Shows a message to the user (pass `(m) => new Notice(m)`), e.g. that Antigravity kept a copy of a request. */
+	warn?: ((message: string) => void) | undefined;
 }
 
 /** What plugins hold: one object that knows the keys, the transport and the model cache. */
@@ -74,7 +76,7 @@ export class AiClient {
 
 	complete(slot: AiSlot, opts: Omit<CompleteOptions, 'model'> & { model?: string | undefined }): Promise<CompleteResult> {
 		const p = this.provider(slot);
-		return complete(p, readKey(this.o.keys, p), { ...opts, model: opts.model ?? slot.model }, { transport: this.o.transport, stream: this.o.stream, cli: this.o.cli, cliPath: slot.baseUrl });
+		return complete(p, readKey(this.o.keys, p), { ...opts, model: opts.model ?? slot.model }, { transport: this.o.transport, stream: this.o.stream, cli: this.o.cli, cliPath: slot.baseUrl, warn: this.o.warn });
 	}
 
 	/** Cached list unless stale or forced. Only call from settings UI or a user action. */

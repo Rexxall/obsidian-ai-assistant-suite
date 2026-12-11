@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.2. Do not edit here.
+// Generated from rex-ai-kit 0.5.3. Do not edit here.
 import { AiError, type StreamTransport } from './types';
 
 interface NodeResponse {

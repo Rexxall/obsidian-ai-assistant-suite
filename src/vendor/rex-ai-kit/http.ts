@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.2. Do not edit here.
+// Generated from rex-ai-kit 0.5.3. Do not edit here.
 import { at, str } from './json';
 import { AiError, type AiErrorKind, type HttpRequest, type HttpResponse, type StreamTransport, type Transport } from './types';
 

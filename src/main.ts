@@ -250,6 +250,7 @@ class AiAssistantSuite extends Plugin {
             cache: this.aiCache,
             cli: Platform.isDesktopApp ? nodeCliRunner() : undefined,
             lang: aiLang(),
+            warn: (message) => new Notice(message, 15000),
         });
     }
 

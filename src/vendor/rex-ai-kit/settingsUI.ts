@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.2. Do not edit here.
+// Generated from rex-ai-kit 0.5.3. Do not edit here.
 import { type App, DropdownComponent, SecretComponent, Setting } from 'obsidian';
 import { PROVIDERS, getProvider, providerName, resolveProvider } from './catalog';
 import type { AiClient } from './client';
@@ -118,7 +118,7 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 			);
 			const line = keyRow.descEl.createDiv({ cls: 'rak-keyline' });
 			if (status.kind === 'idle' && !o.client.hasKey(slot)) line.createSpan({ cls: 'rak-status is-missing', text: s.missing });
-			if (status.kind !== 'idle' && status.kind !== 'busy') line.createSpan({ cls: `rak-status is-${status.kind}`, text: status.detail && status.kind !== 'ok' ? `${statusLabel(s, status.kind)} · ${status.detail}` : statusLabel(s, status.kind) });
+			if (status.kind !== 'idle' && status.kind !== 'busy') line.createSpan({ cls: `rak-status is-${status.kind}`, text: status.detail && status.kind !== 'ok' ? `${statusLabel(s, status.kind)} · ${status.detail}` : status.kind === 'ok' && status.detail ? status.detail : statusLabel(s, status.kind) });
 			if (balanceText) line.createSpan({ cls: 'rak-balance', text: balanceText });
 			if (!o.client.hasKey(slot) || status.kind === 'missing' || status.kind === 'invalid') {
 				if (p.consoleUrl) linkTo(line, p.consoleUrl, s.getKey);

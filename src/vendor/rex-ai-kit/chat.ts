@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.2. Do not edit here.
+// Generated from rex-ai-kit 0.5.3. Do not edit here.
 import { completeCli, type CliRunner } from './cli';
 import { ndjsonLines, redact, sseData, toError } from './http';
 import { at, list, num, str } from './json';
@@ -238,6 +238,10 @@ export interface CompleteDeps {
 	cli?: CliRunner | undefined;
 	/** Path override for the local agent program. */
 	cliPath?: string | undefined;
+	/** Shows a message to the user, e.g. that a local agent kept a copy of a request. */
+	warn?: ((message: string) => void) | undefined;
+	/** The caller's own cancel, when `signal` also carries a time limit. */
+	userSignal?: AbortSignal | undefined;
 }
 
 /** One completion against any provider. The caller passes the key; nothing here touches storage. */
@@ -253,7 +257,7 @@ export async function complete(provider: Provider, key: string | null, o: Comple
 		ctl.abort();
 	}, o.timeoutMs);
 	try {
-		return await completeOnce(provider, key, { ...o, signal: ctl.signal }, deps);
+		return await completeOnce(provider, key, { ...o, signal: ctl.signal }, { ...deps, userSignal: o.signal });
 	} catch (e) {
 		if (timedOut) throw new AiError(`${provider.name}: no reply after ${Math.round(o.timeoutMs / 1000)} s`, 'timeout', undefined, undefined, provider.name);
 		throw e;
@@ -264,7 +268,7 @@ export async function complete(provider: Provider, key: string | null, o: Comple
 }
 
 async function completeOnce(provider: Provider, key: string | null, o: CompleteOptions, deps: CompleteDeps): Promise<CompleteResult> {
-	if (provider.protocol === 'cli') return completeCli(provider, o, deps.cli, deps.cliPath);
+	if (provider.protocol === 'cli') return completeCli(provider, o, deps.cli, deps.cliPath, deps.warn, deps.userSignal);
 	if (provider.needsKey && !key) throw new AiError(`${provider.name}: no API key. Add one in Settings → Keychain.`, 'no-key', undefined, undefined, provider.name);
 	if (!provider.baseUrl) throw new AiError(`${provider.name}: no server address set`, 'bad-response');
 	const canStream = !!(o.onText && deps.stream && (provider.cors || deps.stream.anyOrigin));
