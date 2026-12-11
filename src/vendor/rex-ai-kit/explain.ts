@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.1. Do not edit here.
+// Generated from rex-ai-kit 0.5.2. Do not edit here.
 import { redact } from './http';
 import { PROVIDERS } from './catalog';
 import type { Lang } from './i18n';

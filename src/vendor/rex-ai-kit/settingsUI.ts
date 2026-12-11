@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.1. Do not edit here.
+// Generated from rex-ai-kit 0.5.2. Do not edit here.
 import { type App, DropdownComponent, SecretComponent, Setting } from 'obsidian';
 import { PROVIDERS, getProvider, providerName, resolveProvider } from './catalog';
 import type { AiClient } from './client';
@@ -167,7 +167,8 @@ export function renderAiSettings(containerEl: HTMLElement, o: AiSettingsOptions)
 					root.querySelector<HTMLInputElement>('input.rak-manual')?.focus();
 					return;
 				}
-				const wasManual = manualMode;
+				// The box is open for manual mode and for a saved model the list does not have.
+				const wasManual = showManual;
 				manualMode = false;
 				slot.model = v;
 				await save();

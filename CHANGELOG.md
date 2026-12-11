@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Antigravity (agy) on this computer, safer:** only agy's own cleanup command removes the conversation a request made, so the plans and other files agy keeps are no longer deleted; pressing Cancel while that cleanup runs now cancels; and a run that stops early (an error exit, or no final answer) is reported as a failure instead of being used as a complete answer. Picking a listed model also closes the box of a model typed earlier, so typing there can no longer change it.
+
 ## 1.12.0 — 2026-12-10
 
 - **AI model picker.** A model you pick from the list is saved, so Test and requests use the model the menu shows. With no model chosen the menu says *Choose a model*; for Claude Code, Codex and Antigravity on this computer it says *Use the CLI's default*, and then no model is passed, so the program picks its own. Up to 1.11 an empty model there was sent as the plugin's cheap pick (Claude Code: `haiku`); settings saved before this version get that model written in once, so they keep calling the same model. Antigravity keeps each conversation, note text included, under `~/.gemini/antigravity-cli`; the plugin deletes the one each request made once it ends. Opening settings never changes a saved model. Gemini through Antigravity (agy) on this computer is now one of the services that need no key (desktop only).

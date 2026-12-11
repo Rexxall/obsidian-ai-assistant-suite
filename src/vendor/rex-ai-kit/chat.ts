@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.1. Do not edit here.
+// Generated from rex-ai-kit 0.5.2. Do not edit here.
 import { completeCli, type CliRunner } from './cli';
 import { ndjsonLines, redact, sseData, toError } from './http';
 import { at, list, num, str } from './json';

@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.1. Do not edit here.
+// Generated from rex-ai-kit 0.5.2. Do not edit here.
 export * from './types';
 export { PROVIDERS, GROUP_LABELS, getProvider, resolveProvider, providerName, inferProviderId, slotFromEndpoint } from './catalog';
 export { complete, buildRequest, parseResponse, authHeaders, fixedTemperature } from './chat';

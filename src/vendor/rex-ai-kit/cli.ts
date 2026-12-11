@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.1. Do not edit here.
+// Generated from rex-ai-kit 0.5.2. Do not edit here.
 /**
  * Local agents: run the Claude Code or Codex CLI the user installed and signed in to.
  *
@@ -168,6 +168,7 @@ export async function completeCli(provider: Provider, o: CompleteOptions, runner
 	busy = true;
 	const acc: CliAcc = { text: '', usage: {}, streamed: false };
 	let ran = false;
+	let result: CompleteResult;
 	try {
 		const spec = cliSpec(provider, o, exe);
 		ran = true;
@@ -190,21 +191,29 @@ export async function completeCli(provider: Provider, o: CompleteOptions, runner
 		);
 		if (o.signal?.aborted) throw new AiError('Cancelled', 'aborted');
 		if (acc.error) throw new AiError(`${provider.name}: ${acc.error.slice(0, 300)}`, /log ?in|auth|sign/i.test(acc.error) ? 'auth' : 'server', undefined, acc.error.slice(0, 300), provider.name);
-		if (code !== 0 && !acc.text) {
+		// A non-zero exit is a failure even after some text: the answer may be cut off.
+		if (code !== 0) {
 			const msg = stderr.trim().split('\n').slice(-3).join(' ').slice(0, 300);
 			throw new AiError(`${provider.name}: exited with code ${code}${msg ? ` (${msg})` : ''}`, /log ?in|auth|sign/i.test(msg) ? 'auth' : 'server', undefined, msg || undefined, provider.name);
+		}
+		// Every agent ends a finished turn with a final line (result / turn.completed); without it the text is partial.
+		if (acc.stop === undefined) {
+			throw new AiError(`${provider.name}: ended without a final result`, 'bad-response', undefined, undefined, provider.name);
 		}
 		// agy ends a turn "successfully" with no text when it tried a tool that headless mode refuses.
 		if (provider.localAgent === 'agy' && !acc.text.trim()) {
 			const msg = stderr.trim().split('\n').slice(-2).join(' ').slice(0, 300);
 			throw new AiError(`${provider.name}: no answer${msg ? ` (${msg})` : ''}`, 'bad-response', undefined, msg || undefined, provider.name);
 		}
-		return { text: acc.text, usage: acc.usage, stop: acc.stop ?? 'stop' };
+		result = { text: acc.text, usage: acc.usage, stop: acc.stop };
 	} finally {
 		// Also after an error or a cancel: the agent may have saved the prompt already.
 		if (ran && o.cleanupConversation && provider.localAgent === 'agy') await cleanupConversation(provider, runner, exe, acc.conversationId);
 		busy = false;
 	}
+	// Cleanup can take a while; a cancel pressed meanwhile must still stop the caller from using the answer.
+	if (o.signal?.aborted) throw new AiError('Cancelled', 'aborted');
+	return result;
 }
 
 /**
@@ -257,12 +266,8 @@ export function nodeCliRunner(timeoutMs = 5 * 60 * 1000): CliRunner | undefined 
 				cp.execFile(exe, ['conversations', 'clean', '-y', id], { env, encoding: 'utf8', timeout: 30_000, windowsHide: true }, (err, stdout, stderr) => {
 					if (err) return reject(new Error((stderr || err.message).trim().slice(0, 300)));
 					if (!/Deleted 1 conversation/.test(stdout)) return reject(new Error(`unexpected reply: ${stdout.trim().slice(0, 300)}`));
-					// `clean` leaves the run's transcript folder behind (agy 2026-12); remove that one folder too.
-					try {
-						fs.rmSync(path.join(home, '.gemini', 'antigravity-cli', 'brain', id), { recursive: true, force: true });
-					} catch (e) {
-						return reject(e instanceof Error ? e : new Error(String(e)));
-					}
+					// Only agy's own command deletes: it removes the conversation and keeps what agy promises to keep
+					// (plans and other artifacts). The plugin never deletes files or folders itself.
 					resolve();
 				});
 			});
@@ -329,7 +334,6 @@ interface NodeFs {
 	accessSync(path: string, mode: number): void;
 	writeFileSync(path: string, data: string): void;
 	mkdirSync(path: string, options: { recursive: boolean }): unknown;
-	rmSync(path: string, options: { recursive: boolean; force: boolean }): void;
 	constants: { X_OK: number };
 }
 interface NodeOs {

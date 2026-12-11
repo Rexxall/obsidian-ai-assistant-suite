@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.1. Do not edit here.
+// Generated from rex-ai-kit 0.5.2. Do not edit here.
 import { authHeaders } from './chat';
 import { toError } from './http';
 import { at, isoSeconds, list, num, str } from './json';
