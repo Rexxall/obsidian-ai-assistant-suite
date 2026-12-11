@@ -403,7 +403,7 @@ class AiAssistantSuite extends Plugin {
         const importedConfigs = at(importedSettings, 'apiConfigs');
         // A file with no connections in it leaves this device's connections as they are.
         if (!Array.isArray(importedConfigs)) {
-            merged.apiConfigs = this.settings.apiConfigs;
+            merged.apiConfigs = (this.settings.apiConfigs || []).map(config => JSON.parse(JSON.stringify(config)) as ApiConfig);
             merged.activeConfigId = this.settings.activeConfigId;
         }
         if (Array.isArray(importedConfigs)) {
@@ -422,7 +422,7 @@ class AiAssistantSuite extends Plugin {
             }) as ApiConfig[];
         }
         // A backup from 1.11 meant "the plugin's cheap pick" by an empty CLI model: it keeps meaning that.
-        if (at(importedSettings, 'cliModelsPinned') !== true && Array.isArray(merged.apiConfigs)) pinEmptyCliModels(merged.apiConfigs);
+        if (Array.isArray(importedConfigs) && at(importedSettings, 'cliModelsPinned') !== true) pinEmptyCliModels(merged.apiConfigs);
         merged.cliModelsPinned = true;
         // 这库自己的记录（处理记录、合并草稿、撤销）：本库的全部留着，旧备份里本库没有的才补进来，不整份替换
         const local = this.settings as Partial<Settings>;
@@ -449,7 +449,10 @@ class AiAssistantSuite extends Plugin {
             }
             const all = [...own, ...extra].map((entry, index) => ({ entry, index }));
             all.sort((x, y) => timeOf(y.entry) - timeOf(x.entry) || x.index - y.index);
-            (merged as unknown as Record<string, unknown>)[key] = all.map(x => x.entry).slice(0, extra.length ? limits[key] : undefined);
+            // This vault's own records all stay; an imported one fills only the room left under the limit.
+            const mine = new Set(own);
+            let room = Math.max(0, limits[key] - own.length);
+            (merged as unknown as Record<string, unknown>)[key] = all.map(x => x.entry).filter(entry => mine.has(entry) || room-- > 0);
         }
         return merged;
     }

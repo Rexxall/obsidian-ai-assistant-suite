@@ -149,3 +149,15 @@ test('a settings file with no connections keeps this device\'s connections; an e
  await assert.rejects(g.p._callSingleConfig('hi',null,false,g.p.settings.apiConfigs[0]),/No model|还没有选模型/);
  assert.equal(sent,false);
 });
+
+// ChatGPT review of the 1.12.1 patch: a file with no connections still changed an empty CLI model on this device,
+// and importing one new record pushed this vault's own records out.
+test('a settings file with no connections leaves an empty CLI model alone, and importing never drops this vault\'s own records',async()=>{
+ const f=load({activeConfigId:'c',apiConfigs:[{id:'c',name:'',ai:{provider:'claude-code',model:''},enabled:true}],cliModelsPinned:true});await f.p.loadSettings();
+ const merged=f.p.mergeImportedSettings({ignoredFolders:'Archive'});
+ assert.equal(merged.apiConfigs[0].ai.model,'');assert.equal(f.p.settings.apiConfigs[0].ai.model,'');
+ const drafts=Array.from({length:10},(_,i)=>({id:'d'+i,timestamp:100-i}));
+ const g=load({mergeDrafts:drafts});await g.p.loadSettings();
+ const m=g.p.mergeImportedSettings({mergeDrafts:[{id:'new',timestamp:101}]});
+ assert.deepEqual(plain(m.mergeDrafts).map(d=>d.id).filter(id=>id!=='new'),drafts.map(d=>d.id),'every own draft stays');
+});
