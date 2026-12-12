@@ -426,8 +426,7 @@ class AiAssistantSuite extends Plugin {
         merged.cliModelsPinned = true;
         // 这库自己的记录（处理记录、合并草稿、撤销）：本库的全部留着，旧备份里本库没有的才补进来，不整份替换
         const local = this.settings as Partial<Settings>;
-        // A record is the same one by its id (or, without one, by its content whatever the order of its fields), and
-        // every list stays newest first by its time, so "undo last change" still undoes the latest one.
+        // A record is the same one by its id (or, without one, by its content whatever the order of its fields).
         const sameKey = (entry: unknown): string => {
             const id = at(entry, 'id');
             if (typeof id === 'string' && id) return `id:${id}`;
@@ -448,7 +447,10 @@ class AiAssistantSuite extends Plugin {
                 if (!seen.has(k)) { seen.add(k); extra.push(entry); }
             }
             const all = [...own, ...extra].map((entry, index) => ({ entry, index }));
-            all.sort((x, y) => timeOf(y.entry) - timeOf(x.entry) || x.index - y.index);
+            // Redo follows stack order. Timestamps record when edits were made, not when they were undone.
+            if (key !== 'rollbackRedoHistory') {
+                all.sort((x, y) => timeOf(y.entry) - timeOf(x.entry) || x.index - y.index);
+            }
             // This vault's own records all stay; an imported one fills only the room left under the limit.
             const mine = new Set(own);
             let room = Math.max(0, limits[key] - own.length);

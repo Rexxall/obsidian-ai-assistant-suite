@@ -127,6 +127,15 @@ test('importing a backup keeps undo records newest first and adds a record only 
  assert.deepEqual(plain(g.p.mergeImportedSettings({rollbackHistory:[reordered]}).rollbackHistory).map(r=>r.id),['rollback-b']);
 });
 
+test('importing a backup appends missing redo steps in stack order after local steps',async()=>{
+ const A={id:'a',timestamp:1,filePath:'note.md',originalContent:'0',appliedContent:'1'};
+ const B={id:'b',timestamp:2,filePath:'note.md',originalContent:'1',appliedContent:'2'};
+ const C={id:'c',timestamp:3,filePath:'note.md',originalContent:'2',appliedContent:'3'};
+ const f=load({rollbackRedoHistory:[A]});await f.p.loadSettings();
+ const merged=f.p.mergeImportedSettings({rollbackRedoHistory:[A,B,C]});
+ assert.deepEqual(plain(merged.rollbackRedoHistory),[A,B,C]);
+});
+
 // Codex review of 1.12.0, item 5: after resetting settings, a chosen "CLI's default" became haiku on the next load;
 // an imported 1.11 backup used the CLI's default until a reload, then haiku.
 test('an empty CLI model chosen after a reset stays empty, and an imported 1.11 backup keeps its cheap pick right away',async()=>{

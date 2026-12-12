@@ -29,6 +29,17 @@ test('undo and redo round-trip; later edits prevent both destructive operations'
     state.text+=' later';await plugin.rollbackLastChange();assert.equal(state.text,'after later');
     assert.equal(plugin.settings.rollbackHistory.length,1);
 });
+test('importing settings without history keeps two edits to one note redoable in order',async()=>{
+    const {plugin,file,state}=fixture('before');
+    const a=await plugin.applyContentChange(file,'A','before','first');
+    const b=await plugin.applyContentChange(file,'B','first','second');
+    a.timestamp=1;b.timestamp=2;
+    await plugin.rollbackLastChange();await plugin.rollbackLastChange();
+    assert.equal(state.text,'before');
+    plugin.settings=plugin.mergeImportedSettings({ignoredFolders:'Archive'});
+    await plugin.redoLastRollback();assert.equal(state.text,'first');
+    await plugin.redoLastRollback();assert.equal(state.text,'second');
+});
 test('race inside Vault.process preserves user edit and removes unapplied snapshot',async()=>{
     const {plugin,file,state}=fixture('before');state.race=true;
     await assert.rejects(plugin.applyContentChange(file,'test','before','after'));
