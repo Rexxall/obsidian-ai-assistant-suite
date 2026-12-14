@@ -20,15 +20,23 @@
 
 **動作環境** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END --> 以降のデスクトップまたはモバイルと、API キー、ローカルモデル、またはコンピューターでログイン済みの Claude Code か Codex が必要です。**費用** プラグインは無料です。モデルの料金は選んだプロバイダーに使用量に応じて支払います。ローカルモデルには API 利用料がかかりません。
 
-うまく動かないときは、[AI アシスタントに貼る確認用プロンプト](docs/troubleshooting.ja.md)をどうぞ。
+## その他
 
-## AI エージェントから使う
+<details>
+<summary><b>AI エージェントから使う</b></summary>
 
 [`skills/ai-assistant-suite/`](skills/ai-assistant-suite/) に、エージェントからこのプラグインを操作する手順があります。
 フォルダーごと、Claude Code なら `~/.claude/skills/`、Codex なら `~/.codex/skills/` にコピーしてください。
 Obsidian デスクトップ版の「設定 → 一般」でコマンドラインインターフェースを有効にしてください。
 
-## その他
+</details>
+
+<details>
+<summary><b>うまく動かないときは</b></summary>
+
+うまく動かないときは、[AI アシスタントに貼る確認用プロンプト](docs/troubleshooting.ja.md)をどうぞ。
+
+</details>
 
 <details>
 <summary><b>使い方</b></summary>

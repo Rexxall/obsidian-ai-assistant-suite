@@ -20,15 +20,23 @@
 
 **Needs** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END -->+ on desktop or mobile, and an API key, a local model, or Claude Code or Codex signed in on your computer. **Costs** nothing for the plugin; the model is paid to your provider by usage, and a local model has no API fee.
 
-Something not working? [Copy a fix-it prompt](docs/troubleshooting.md) for your AI assistant.
+## Everything else
 
-## Use it from your AI agent
+<details>
+<summary><b>Use it from your AI agent</b></summary>
 
 [`skills/ai-assistant-suite/`](skills/ai-assistant-suite/) contains instructions for using this plugin from an agent.
 Copy the whole folder into `~/.claude/skills/` for Claude Code or `~/.codex/skills/` for Codex.
 In Obsidian desktop, enable **Settings → General → Command line interface**.
 
-## Everything else
+</details>
+
+<details>
+<summary><b>Something not working?</b></summary>
+
+Something not working? [Copy a fix-it prompt](docs/troubleshooting.md) for your AI assistant.
+
+</details>
 
 <details>
 <summary><b>How it works</b></summary>

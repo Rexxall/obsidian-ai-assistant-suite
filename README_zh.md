@@ -20,15 +20,23 @@
 
 **需要** Obsidian <!-- DOCS-SYNC:START min -->1.13<!-- DOCS-SYNC:END --> 或更新（电脑、手机都行），再加一个 API 密钥、本地模型，或者电脑上已登录的 Claude Code、Codex。**费用** 插件不要钱；模型按用量付给你选的服务商，本地模型不收 API 费用。
 
-遇到问题？[复制一段排查提示词](docs/troubleshooting.zh-CN.md) 给你的 AI 助手。
+## 其余内容
 
-## 让你的 AI agent 调用
+<details>
+<summary><b>让你的 AI agent 调用</b></summary>
 
 [`skills/ai-assistant-suite/`](skills/ai-assistant-suite/) 是给 agent 使用本插件的说明。
 把整个文件夹复制到 Claude Code 的 `~/.claude/skills/` 或 Codex 的 `~/.codex/skills/`。
 在 Obsidian 桌面版的「设置 → 常规」中启用「命令行界面」。
 
-## 其余内容
+</details>
+
+<details>
+<summary><b>遇到问题？</b></summary>
+
+遇到问题？[复制一段排查提示词](docs/troubleshooting.zh-CN.md) 给你的 AI 助手。
+
+</details>
 
 <details>
 <summary><b>怎么用</b></summary>
