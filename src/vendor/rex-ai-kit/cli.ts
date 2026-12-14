@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.3. Do not edit here.
+// Generated from rex-ai-kit 0.5.4. Do not edit here.
 /**
  * Local agents: run the Claude Code or Codex CLI the user installed and signed in to.
  *
@@ -120,9 +120,11 @@ export function applyCliLine(provider: Provider, ev: unknown, acc: CliAcc): stri
 		if (event === 'result') {
 			const u = (k: string) => num(at(ev, 'result', 'usage', k));
 			acc.usage = { inputTokens: u('input_tokens'), outputTokens: u('output_tokens'), cachedTokens: u('cache_read_tokens') };
-			const ok = at(ev, 'result', 'status') === 'SUCCESS';
+			const status = str(at(ev, 'result', 'status'));
+			const ok = status === 'SUCCESS';
 			acc.stop = ok ? 'stop' : 'error';
-			if (!ok) acc.error = str(at(ev, 'result', 'error')) ?? 'failed';
+			// An empty error field must still fail the run, or the streamed pieces would pass as the answer.
+			if (!ok) acc.error = str(at(ev, 'result', 'error')) || (status ? `status ${status}` : 'failed');
 			const response = str(at(ev, 'result', 'response'));
 			if (ok && response) {
 				if (!acc.streamed) return response;
@@ -215,10 +217,17 @@ export async function completeCli(provider: Provider, o: CompleteOptions, runner
 		if (acc.stop === undefined) {
 			throw new AiError(`${provider.name}: ended without a final result`, 'bad-response', undefined, undefined, provider.name);
 		}
-		// agy ends a turn "successfully" with no text when it tried a tool that headless mode refuses.
-		if (provider.localAgent === 'agy' && !(acc.finalText ?? acc.text).trim()) {
+		if (provider.localAgent === 'agy') {
 			const msg = stderr.trim().split('\n').slice(-2).join(' ').slice(0, 300);
-			throw new AiError(`${provider.name}: no answer${msg ? ` (${msg})` : ''}`, 'bad-response', undefined, msg || undefined, provider.name);
+			// The final result line is the only whole answer. Pieces streamed before a result without one
+			// may stop mid-sentence, so they are never returned as if they were the answer.
+			if (acc.streamed && !acc.finalText?.trim()) {
+				throw new AiError(`${provider.name}: the answer may be cut off (the final result had no answer)${msg ? ` (${msg})` : ''}`, 'bad-response', undefined, msg || undefined, provider.name);
+			}
+			// agy ends a turn "successfully" with no text when it tried a tool that headless mode refuses.
+			if (!(acc.finalText ?? acc.text).trim()) {
+				throw new AiError(`${provider.name}: no answer${msg ? ` (${msg})` : ''}`, 'bad-response', undefined, msg || undefined, provider.name);
+			}
 		}
 		result = { text: acc.finalText ?? acc.text, usage: acc.usage, stop: acc.stop };
 	} finally {
