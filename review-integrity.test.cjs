@@ -101,3 +101,21 @@ test('using one change never glues it to the next paragraph, and all or none is 
   for(const x of h)if(x.after&&x!==h.at(-1))assert.ok(x.after.endsWith('\n'),JSON.stringify([a,b,x]));
  }
 });
+test('the compare view shows text between two rules, added or removed, and never calls an addition a removal',async()=>{
+ for(const [a,b,label] of [['p\nq\n','p\n---\nHIDDEN\n---\nq\n','added'],['p\n---\nHIDDEN\n---\nq\n','p\nq\n','removed'],['p\n---\nHIDDEN\n---\nq\nz\n','p\n---\nHIDDEN\n---\nq\nZZ\n','unchanged']]){
+  const f=fixture(a);await f.suggest(b);await f.preview.showTask(f.v.tasks[0]);
+  assert.ok(f.rendered.join('|').includes('HIDDEN'),label);
+  assert.equal(f.preview.contentEl.texts.includes('（建议删掉这段）'),label==='removed');
+ }
+});
+test('real properties at the top are still listed by field, not shown as text',async()=>{
+ const f=fixture('---\ntopic: old\n---\nbody\n');await f.suggest('---\ntopic: new\n---\nbody\n');await f.preview.showTask(f.v.tasks[0]);
+ assert.ok(f.preview.contentEl.texts.includes('topic'));assert.ok(!f.rendered.join('').includes('topic'));
+});
+test('a pair of rules at the very top without a field between them is text and is shown',async()=>{
+ const f=fixture('a\n');await f.suggest('---\nHIDDEN\n---\na\n');await f.preview.showTask(f.v.tasks[0]);assert.ok(f.rendered.join('|').includes('HIDDEN'));
+});
+test('the whole-note view and the folded unchanged text show it too',async()=>{
+ const f=fixture('a\n');await f.suggest('---\nHIDDEN\n---\na\n');await f.preview.showTask(f.v.tasks[0]);f.rendered.length=0;f.preview.mode='whole';await f.preview.paint();assert.ok(f.rendered.join('|').includes('HIDDEN'));
+ const g=fixture('---\nHIDDEN\n---\na\n\nb\n');await g.suggest('---\nHIDDEN\n---\na\n\nB\n');await g.preview.showTask(g.v.tasks[0]);assert.ok(g.rendered.concat(g.preview.contentEl.all().map(e=>e.text||'')).join('|').includes('HIDDEN'));
+});

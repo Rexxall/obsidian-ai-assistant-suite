@@ -54,6 +54,15 @@ function noteAt(app: App, path: string): TFile | null {
     return app.vault.getAbstractFileByPath(path) as TFile | null;
 }
 
+/** The text without its properties block. A pair of rules with no field between them is text and stays. */
+function stripProperties(text: string): string {
+    const block = /^---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)(?:\r?\n|$)/.exec(text)?.[0];
+    return block && /^[^\s:#][^:\n]*:/m.test(block) ? text.slice(block.length) : text;
+}
+
+/** The renderer takes a leading --- for properties and hides what follows; a blank line before it prevents that. */
+const showLeadingRule = (markdown: string): string => markdown.startsWith('---') ? `\n${markdown}` : markdown;
+
 /** Top-level properties that differ between two texts that start with a properties block. */
 function propertyChanges(before: string, after: string): Array<{ key: string; before?: string; after?: string }> {
     const read = (text: string): Map<string, string> | null => {
@@ -141,8 +150,8 @@ export class AssistantNotePreview extends ItemView {
 
         if (this.mode === 'whole') {
             const body = this.contentEl.createDiv({ cls: 'markdown-rendered sn-compare-whole' });
-            const text = this.plugin.composeReviewContent(c.originalContent!, hunks, selected).replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
-            await MarkdownRenderer.render(this.app, text, body, task.content.file!.path, this);
+            const text = stripProperties(this.plugin.composeReviewContent(c.originalContent!, hunks, selected));
+            await MarkdownRenderer.render(this.app, showLeadingRule(text), body, task.content.file!.path, this);
             return;
         }
 
@@ -153,11 +162,11 @@ export class AssistantNotePreview extends ItemView {
         const path = task.content.file!.path;
         const renderInto = async (el: HTMLElement, markdown: string) => {
             const target = el.createDiv({ cls: 'markdown-rendered' });
-            await MarkdownRenderer.render(this.app, markdown, target, path, this);
+            await MarkdownRenderer.render(this.app, showLeadingRule(markdown), target, path, this);
         };
         const unchanged = async (from: number, to: number) => {
             // Properties stay out of the reading view, as in Obsidian's own.
-            const text = lines.slice(from, to).join('').replace(from === 0 ? /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/ : /$^/, '');
+            const joined = lines.slice(from, to).join(''), text = from === 0 ? stripProperties(joined) : joined;
             if (!text.trim()) return;
             const block = doc.createDiv({ cls: 'sn-compare-same' });
             const count = to - from;
@@ -176,7 +185,8 @@ export class AssistantNotePreview extends ItemView {
             toggle.disabled = locked;
             toggle.onclick = () => choose(used ? selected.filter(id => id !== hunk.id) : [...selected, hunk.id]);
             // Properties are hidden when rendered: list the fields that change, old and new.
-            const props = propertyChanges(hunk.before, hunk.after);
+            // They are only at the very top; --- further down is a rule, and the text after it is shown.
+            const props = hunk.start === 0 ? propertyChanges(hunk.before, hunk.after) : [];
             if (props.length) {
                 const list = card.createDiv({ cls: 'sn-compare-props' });
                 for (const { key, before, after } of props) {
@@ -187,7 +197,7 @@ export class AssistantNotePreview extends ItemView {
                     row.createSpan({ cls: 'sn-compare-prop-new', text: after ?? tr('（删掉）', '(removed)') });
                 }
             }
-            const withoutProps = (text: string) => text.replace(/^---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)(?:\r?\n|$)/, '');
+            const withoutProps = (text: string) => hunk.start === 0 ? stripProperties(text) : text;
             const blankCount = (text: string) => (text.match(/\n/g) || []).length;
             // A table row changed alone is shown under its table's header, so the columns read.
             const header = tableHeaderAbove(lines, hunk.start, hunk.before + hunk.after);
@@ -1802,9 +1812,9 @@ export class AssistantView extends ItemView {
         card.createEl('p', { text: content.applied ? tr('已应用，可撤回本次修改。', 'Applied; you can undo this change.') : selected.length === hunks.length ? tr('整篇排版预览 · 原笔记尚未修改', 'Whole-note layout preview · the note is not changed yet') : tr('当前预览包含你选择的修改 · 原笔记尚未修改', 'Preview includes your chosen changes · the note is not changed yet'), cls: 'assistant-review-muted' });
         const article = card.createDiv({ cls: 'assistant-article-preview markdown-rendered' });
         const text = original ? content.originalContent : this.plugin.composeReviewContent(content.originalContent!, hunks, selected);
-        const body = (text || '').replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
+        const body = stripProperties(text || '');
         if (MarkdownRenderer?.render) {
-            Promise.resolve(MarkdownRenderer.render(this.plugin.app, body, article, content.file?.path || '', this)).catch(() => {
+            Promise.resolve(MarkdownRenderer.render(this.plugin.app, showLeadingRule(body), article, content.file?.path || '', this)).catch(() => {
                 article.empty(); article.createEl('pre', { text: body });
             });
         } else article.createEl('pre', { text: body });
