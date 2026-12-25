@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.2 — 2026-12-26
+
+- **Importing a backup keeps undo and redo in step.** An edit that is still applied is no longer offered for redo, and one you undid is no longer offered for undo; missing steps are added in order.
+- When a program on this computer fails, the message says so in your language instead of showing a made-up HTTP error. An answer that was cut off is explained in your language too.
+- The READMEs say which custom actions write without a preview: those set to append or to create a note.
+- **Errors from Claude Code, Codex and Antigravity (agy) no longer show keys or passwords** that the program printed. An agy run that ends without a full answer now fails with a clear message instead of being used.
+
 ## 1.12.1 — 2026-12-11
 
 - **Antigravity (agy) answers come back whole, and leftovers are shown.** The full answer from agy's final line is used instead of the pieces streamed before it; an answer that arrives just before the time limit is kept even if cleanup runs past it; and when agy keeps a copy of a request (no conversation id came back, or deleting it failed), a notice says so with the command to remove it, instead of only the developer console.
