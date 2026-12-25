@@ -1506,7 +1506,7 @@ class AiAssistantSuite extends Plugin {
             try{if(target!==file.path)await this.app.fileManager.renameFile(file,target);}catch(error){await this.guardedWrite(file,snapshot.originalContent,snapshot.appliedContent);throw error;}
             this.settings.rollbackHistory=this.settings.rollbackHistory.filter(s=>s.id!==id);
             this.settings.rollbackRedoHistory=[];
-            for(const task of group.tasks){task.content.noteApplied=false;delete task.content.noteSnapshotId;if(task.content.noteDraft){task.content.noteDraft.applied=[];delete task.content.noteDraft.snapshotId;delete task.content.noteDraft.styleList;}}
+            for(const task of group.tasks){task.content.noteApplied=false;delete task.content.noteSnapshotId;delete task.content.reviewWritten;if(task.content.noteDraft){task.content.noteDraft.applied=[];delete task.content.noteDraft.snapshotId;delete task.content.noteDraft.styleList;}}
             await this.saveSettings();new Notice(tr('已恢复本篇修改前的内容和位置。', 'Restored this note\'s content and location from before.'));
         });
     }
@@ -1581,6 +1581,9 @@ class AiAssistantSuite extends Plugin {
             if (wanted.includes('body') && !(draft.applied || []).includes('body') && Array.isArray(diffTask?.content.reviewSelected) && diffTask.content.reviewSelected.length === 0) {
                 throw new Error(tr('正文一处改动也没选，没有可写的。', 'No text change is chosen, so there is nothing to write.'));
             }
+            // Taken before anything is awaited: what is written now is what gets recorded as written.
+            // Same default as composeNoteGroup: with no hunks picked in the compare view, every hunk is written.
+            const written = diffTask ? [...(diffTask.content.reviewWritten || diffTask.content.reviewSelected || (diffTask.content.reviewHunks || this.buildReviewHunks(info.original, diffTask.content.proposedContent!)).map(h => h.id))] : [];
             // 样式提议在接受时定下来，之后改标题、换文件夹都不会让已写入的样式对不上
             if (wanted.includes('style') && !draft.styleList) draft.styleList = info.styleList;
             const before = this.notePartsTarget(group, draft, new Set(draft.applied), info.original);
@@ -1610,6 +1613,11 @@ class AiAssistantSuite extends Plugin {
                 }
                 snapshot.appliedContent = after.text;
                 snapshot.filePath = file.path;
+                // The note was written just now, so it is the first one "Undo last change" takes back.
+                if (after.text !== current || after.path !== fromPath) {
+                    snapshot.timestamp = Date.now();
+                    this.settings.rollbackHistory = [snapshot, ...this.settings.rollbackHistory.filter(s => s !== snapshot)];
+                }
             } else {
                 if (snapshot) this.settings.rollbackHistory = this.settings.rollbackHistory.filter(s => s.id !== snapshot!.id);
                 delete draft.snapshotId;
@@ -1618,8 +1626,7 @@ class AiAssistantSuite extends Plugin {
             if (!wanted.includes('style')) delete draft.styleList;
             // Freeze the text changes that were written; release them when the text is taken back.
             if (diffTask) {
-                // Same default as composeNoteGroup: with no hunks picked in the compare view, every hunk was written.
-                if (wanted.includes('body')) diffTask.content.reviewWritten ??= [...(diffTask.content.reviewSelected || (diffTask.content.reviewHunks || this.buildReviewHunks(info.original, diffTask.content.proposedContent!)).map(h => h.id))];
+                if (wanted.includes('body')) diffTask.content.reviewWritten = written;
                 else delete diffTask.content.reviewWritten;
             }
             const finished = wanted.length > 0 && Object.keys(info.parts).every(k => wanted.includes(k) || (draft.skipped || []).includes(k));

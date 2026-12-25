@@ -201,3 +201,20 @@ test('one run with text and suggestions is still reviewed together',async()=>{
  const f=fixture('old text\n');f.answers.push('ai text','{"mover_suggestions":["MyFolder"]}');await f.p.runOneClickSmartProcess(f.a,{structurizer:true,mover:true});
  assert.deepEqual([...f.v.acceptAllPlan(f.group(),f.draft()).accept].sort(),['body','folder']);await f.accept();assert.equal(f.a.text,'ai text');
 });
+
+// ---- undo ----
+test('after a global undo, the count in the panel is what gets written',async()=>{
+ const f=fixture('one\nsame\ntwo\n');await f.suggest('ONE\nsame\nTWO\n');await f.preview.showTask(f.v.tasks[0]);await f.accept();await f.p.rollbackLastChange();assert.equal(f.a.text,'one\nsame\ntwo\n');
+ await f.preview.showTask(f.v.tasks[0]);f.toggle(0).onclick();assert.ok(f.panel().texts.includes('采用 1 / 2 处改动'));await f.accept();assert.equal(f.a.text,'one\nsame\nTWO\n');
+});
+test('a choice changed while the note is being written does not change what is recorded as written',async()=>{
+ const f=fixture('one\nsame\ntwo\n');await f.suggest('ONE\nsame\nTWO\n');await f.preview.showTask(f.v.tasks[0]);
+ const read=f.app.vault.read;f.app.vault.read=async x=>{f.v.tasks[0].content.reviewSelected=[1];return read(x);};await f.accept();f.app.vault.read=read;
+ assert.equal(f.a.text,'ONE\nsame\nTWO\n');await f.p.setNoteParts(f.group(),f.draft(),[]);assert.equal(f.a.text,'one\nsame\ntwo\n');
+});
+test('undo last change takes back the note that was changed last',async()=>{
+ const f=fixture('aaa\n'),b=f.file('B.md','bbb\n');f.files.push(b);f.answers.push('AAA','{"mover_suggestions":["MyFolder"]}');await f.p.runOneClickSmartProcess(f.a,{structurizer:true,mover:true});
+ const g=f.group(),d=f.draft();await f.p.setNoteParts(g,d,['body']);await f.p.applyContentChange(b,'x',null,t=>t+'added\n');await f.p.setNoteParts(g,d,['body','folder']);
+ await f.p.rollbackLastChange();assert.equal(b.text,'bbb\nadded\n');assert.equal(f.a.path,'A.md');assert.equal(f.a.text,'aaa\n');
+ await f.p.rollbackLastChange();assert.equal(b.text,'bbb\n','the older change is next');
+});
