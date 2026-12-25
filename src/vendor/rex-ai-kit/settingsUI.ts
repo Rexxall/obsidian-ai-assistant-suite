@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.4. Do not edit here.
+// Generated from rex-ai-kit 0.5.5. Do not edit here.
 import { type App, DropdownComponent, SecretComponent, Setting } from 'obsidian';
 import { PROVIDERS, getProvider, providerName, resolveProvider } from './catalog';
 import type { AiClient } from './client';

@@ -90,6 +90,23 @@ test('Antigravity reports FAILED in the interface language without inventing an 
   assert.match(other.message,localFailure);assert.doesNotMatch(other.message,/HTTP|private stderr/);
  }
 });
+test('Antigravity says a cut-off answer was dropped, in both paths and without raw output',async()=>{
+ for(const [language,dropped] of [['en',/dropped/],['zh',/丢弃/],['ja',/破棄/]]){
+  const p=fixture(),config={id:'a',ai:{provider:'antigravity',model:''}};
+  p.obsidian.getLanguage=()=>language;
+  p.settings.apiConfigs=[config];
+  const client=p.aiClient();
+  client.o.cli={find:async()=> 'agy',run:async(_,line)=>{
+   line(JSON.stringify({event:'step_update',step_update:{step_type:'agent_response',text_delta:'half an ans'}}));
+   line(JSON.stringify({event:'result',result:{status:'SUCCESS',response:''}}));
+   return {code:0,stderr:'private stderr'};
+  }};
+  p.aiClient=()=>client;
+  const r=await p.validateApiConfig(config);
+  assert.equal(r.kind,'empty');assert.match(r.message,dropped);assert.doesNotMatch(r.message,/cut-off|private stderr/);
+  assert.equal(p.failureProblem({kind:'empty',configId:'a',detail:'cut-off'}).message,r.message);
+ }
+});
 test('a key problem links straight to the provider console',async()=>{
  const p=fixture(async()=>({status:401,text:'bad key'}));const r=await p.validateApiConfig(deepseek());
  assert.equal(r.keyPage,'https://platform.deepseek.com/api_keys');assert.match(r.message,/DeepSeek/);

@@ -1,10 +1,10 @@
-// Generated from rex-ai-kit 0.5.4. Do not edit here.
+// Generated from rex-ai-kit 0.5.5. Do not edit here.
 import { redact } from './http';
 import { PROVIDERS } from './catalog';
 import type { Lang } from './i18n';
 import { AiError, type AiErrorKind } from './types';
 
-type Advice = Record<AiErrorKind, string> & { localMissing: string; localAuth: string; busy: string; images: string; desktopOnly: string; said: string };
+type Advice = Record<AiErrorKind, string> & { localMissing: string; localAuth: string; localServer: string; cutOff: string; busy: string; images: string; desktopOnly: string; said: string };
 
 const ADVICE: Record<Lang, Advice> = {
 	en: {
@@ -20,6 +20,8 @@ const ADVICE: Record<Lang, Advice> = {
 		aborted: 'Cancelled.',
 		localMissing: 'Not found on this computer. Install it and sign in once in a terminal, or set its path under Advanced.',
 		localAuth: 'The program is not signed in. Run it once in a terminal and sign in.',
+		localServer: 'The program on this computer stopped with an error. Run it once in a terminal to see why, or choose another provider.',
+		cutOff: 'The answer broke off before the end, so it was dropped. Run it again.',
 		busy: 'Another request is still running. Wait for it to finish, then try again.',
 		images: 'Programs on this computer cannot read images. Pick an API provider for this.',
 		desktopOnly: 'This only works in Obsidian on a computer. Pick an API provider on this device.',
@@ -38,6 +40,8 @@ const ADVICE: Record<Lang, Advice> = {
 		aborted: '已取消。',
 		localMissing: '这台电脑上没找到这个程序。装好并在终端里登录一次，或在“高级”里填路径。',
 		localAuth: '程序还没登录。在终端里运行一次并登录。',
+		localServer: '本机程序运行出错。在终端里跑一次看看原因，或者换一家服务商。',
+		cutOff: '回答没有完整结束，已经丢弃。请再试一次。',
 		busy: '上一条请求还在跑，等它结束再试。',
 		images: '本机程序不收图片。识图请选一家 API 服务商。',
 		desktopOnly: '只能在电脑上的 Obsidian 里用。这台设备请选一家 API 服务商。',
@@ -56,6 +60,8 @@ const ADVICE: Record<Lang, Advice> = {
 		aborted: 'キャンセルしました。',
 		localMissing: 'このパソコンに見つかりません。インストールしてターミナルで一度ログインするか、「詳細」でパスを指定してください。',
 		localAuth: 'プログラムがログインしていません。ターミナルで一度起動してログインしてください。',
+		localServer: 'このパソコンのプログラムがエラーで止まりました。ターミナルで一度実行して原因を確かめるか、別のプロバイダーを選んでください。',
+		cutOff: '回答が途中で切れたため、破棄しました。もう一度試してください。',
 		busy: '前のリクエストがまだ動いています。終わってからもう一度試してください。',
 		images: 'このパソコンのプログラムは画像を読めません。画像には API プロバイダーを選んでください。',
 		desktopOnly: 'パソコン版の Obsidian でだけ使えます。この端末では API プロバイダーを選んでください。',
@@ -76,11 +82,13 @@ export function explainError(e: unknown, lang: Lang = 'en'): string {
 	if (e.detail === 'images') advice = a.images;
 	else if (e.detail === 'desktop-only') advice = a.desktopOnly;
 	else if (e.detail === 'busy') advice = a.busy;
+	else if (e.detail === 'cut-off') advice = a.cutOff;
 	else if (local && e.kind === 'no-key') advice = a.localMissing;
 	else if (local && e.kind === 'auth') advice = a.localAuth;
+	else if (local && e.kind === 'server') advice = a.localServer;
 	const who = e.provider ? `${e.provider}${lang === 'en' ? ': ' : '：'}` : '';
 	// Redacted again here: an AiError built outside the kit may carry the provider's raw words.
 	const detail = e.detail ? redact(e.detail) : '';
-	const said = detail && !['images', 'desktop-only', 'busy'].includes(detail) ? (lang === 'en' ? ` ${a.said}: ${detail}` : `${a.said}：${detail}`) : '';
+	const said = detail && !['images', 'desktop-only', 'busy', 'cut-off'].includes(detail) ? (lang === 'en' ? ` ${a.said}: ${detail}` : `${a.said}：${detail}`) : '';
 	return `${who}${advice}${said}`;
 }

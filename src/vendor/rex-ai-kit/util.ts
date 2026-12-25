@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.4. Do not edit here.
+// Generated from rex-ai-kit 0.5.5. Do not edit here.
 const GRANT_WARN_DAYS = 30;
 
 /** Returns the date to show when a free-credit expiry is within the warning window. Exported for tests. */

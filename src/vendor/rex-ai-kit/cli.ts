@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.4. Do not edit here.
+// Generated from rex-ai-kit 0.5.5. Do not edit here.
 /**
  * Local agents: run the Claude Code or Codex CLI the user installed and signed in to.
  *
@@ -10,6 +10,7 @@
  *
  * Desktop only. Node modules are loaded lazily so the kit still loads on mobile.
  */
+import { redact } from './http';
 import { at, num, str } from './json';
 import { AiError, type CompleteOptions, type CompleteResult, type Provider, type Usage } from './types';
 
@@ -207,10 +208,14 @@ export async function completeCli(provider: Provider, o: CompleteOptions, runner
 			o.signal,
 		);
 		if (o.signal?.aborted) throw new AiError('Cancelled', 'aborted');
-		if (acc.error) throw new AiError(`${provider.name}: ${acc.error.slice(0, 300)}`, /log ?in|auth|sign/i.test(acc.error) ? 'auth' : 'server', undefined, acc.error.slice(0, 300), provider.name);
+		// Program output can carry credentials: redact it before cutting, so no key survives in pieces.
+		if (acc.error) {
+			const msg = redact(acc.error).slice(0, 300);
+			throw new AiError(`${provider.name}: ${msg}`, /log ?in|auth|sign/i.test(acc.error) ? 'auth' : 'server', undefined, msg, provider.name);
+		}
 		// A non-zero exit is a failure even after some text: the answer may be cut off.
 		if (code !== 0) {
-			const msg = stderr.trim().split('\n').slice(-3).join(' ').slice(0, 300);
+			const msg = redact(stderr.trim().split('\n').slice(-3).join(' ')).slice(0, 300);
 			throw new AiError(`${provider.name}: exited with code ${code}${msg ? ` (${msg})` : ''}`, /log ?in|auth|sign/i.test(msg) ? 'auth' : 'server', undefined, msg || undefined, provider.name);
 		}
 		// Every agent ends a finished turn with a final line (result / turn.completed); without it the text is partial.
@@ -218,11 +223,11 @@ export async function completeCli(provider: Provider, o: CompleteOptions, runner
 			throw new AiError(`${provider.name}: ended without a final result`, 'bad-response', undefined, undefined, provider.name);
 		}
 		if (provider.localAgent === 'agy') {
-			const msg = stderr.trim().split('\n').slice(-2).join(' ').slice(0, 300);
+			const msg = redact(stderr.trim().split('\n').slice(-2).join(' ')).slice(0, 300);
 			// The final result line is the only whole answer. Pieces streamed before a result without one
 			// may stop mid-sentence, so they are never returned as if they were the answer.
 			if (acc.streamed && !acc.finalText?.trim()) {
-				throw new AiError(`${provider.name}: the answer may be cut off (the final result had no answer)${msg ? ` (${msg})` : ''}`, 'bad-response', undefined, msg || undefined, provider.name);
+				throw new AiError(`${provider.name}: the answer may be cut off (the final result had no answer)${msg ? ` (${msg})` : ''}`, 'bad-response', undefined, 'cut-off', provider.name);
 			}
 			// agy ends a turn "successfully" with no text when it tried a tool that headless mode refuses.
 			if (!(acc.finalText ?? acc.text).trim()) {

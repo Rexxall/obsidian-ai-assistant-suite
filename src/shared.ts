@@ -108,6 +108,7 @@ export function classifyApiError(error: unknown): string {
     const text = `${str(at(error, 'detail')) || ''} ${str(at(error, 'message')) || ''}`;
     if (error instanceof AiError) {
         if (error.kind === 'model' && status === 404 && !/model/i.test(error.detail || '')) return 'url';
+        if (error.kind === 'bad-response' && error.detail === 'cut-off') return 'empty';
         if (error.kind === 'bad-response') return status === 400 || status === 422 ? 'params' : status && status >= 200 && status < 300 ? 'empty' : 'other';
         return error.kind;
     }
@@ -157,6 +158,10 @@ export function describeApiProblem(kind: string, config: ApiConfig | null = null
     if (provider?.localAgent && (kind === 'no-key' || kind === 'auth')) {
         const message = kind === 'no-key' ? tr(`这台电脑上找不到 ${name}。`, `${name} was not found on this computer.`) : tr(`${name} 还没有登录。`, `${name} is not signed in.`);
         return { kind, message, next: tr('先装好它，在终端里登录一次；装在别处时在“高级”里填它的路径。', 'Install it and sign in once in a terminal; if it is installed elsewhere, set its path under Advanced.'), keyPage: '' };
+    }
+    if (kind === 'empty' && errorDetail === 'cut-off') {
+        const ja = langFrom(getLanguage?.()) === 'ja';
+        return { kind, message: ja ? '回答が途中で切れたため、破棄しました。' : tr('回答没有完整结束，已经丢弃。', 'The answer broke off before the end, so it was dropped.'), next: ja ? 'もう一度お試しください。' : tr('再试一次。', 'Run it again.'), keyPage: '' };
     }
     const [message, next] = table[kind] || table.other;
     return { kind, message, next, keyPage: kind === 'no-key' || kind === 'auth' || kind === 'quota' ? keyPage : '' };
