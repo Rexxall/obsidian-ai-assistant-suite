@@ -854,7 +854,7 @@ export class AssistantView extends ItemView {
             actions.createEl('button', { text: tr('按现在的原文重新生成', 'Generate again from the current note'), cls: 'mist-link is-strong' }).onclick = async () => {
                 if (this.workbenchRunning) return;
                 this.workbenchRunning = true;
-                try { await this.plugin.runOneClickSmartProcess(group.file); } finally { this.workbenchRunning = false; this.render(); }
+                try { await this.plugin.runAgain(group.file, group.tasks.filter(t => t.content.retry).at(-1)?.content.retry); } finally { this.workbenchRunning = false; this.render(); }
             };
         }
         const error = group.tasks.at(-1)?.type === 'error' ? group.tasks.at(-1) : null;
@@ -872,7 +872,7 @@ export class AssistantView extends ItemView {
             actions.createEl('button', { text: problem?.settings ? tr('改好后重新生成', 'Generate again') : tr('重新生成本篇建议', 'Generate again'), cls: problem?.settings ? 'mist-link' : 'mist-link is-strong' }).onclick = async () => {
                 if (this.workbenchRunning) return;
                 this.workbenchRunning = true;
-                try { await this.plugin.runOneClickSmartProcess(group.file); } finally { this.workbenchRunning = false; this.render(); }
+                try { await this.plugin.runAgain(group.file, error.content.retry); } finally { this.workbenchRunning = false; this.render(); }
             };
         }
         // 底部固定：一次接受剩下的，或一次撤销整篇

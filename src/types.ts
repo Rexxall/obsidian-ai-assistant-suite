@@ -217,10 +217,26 @@ export interface NoteDraft {
     skipDefaults?: boolean;
 }
 
+/** A stretch of a note the user selected, with its offsets in the note's text and that text (`note`) as it was. */
+export interface PickedText { text: string; from: number; to: number; note: string }
+
+/** How a run was started, so running it again sends the same scope and nothing more. */
+export interface RetryInfo {
+    run: 'structurizer' | 'furigana' | 'one-click' | 'custom';
+    selection?: PickedText;
+    actions?: Partial<OneClickActions>;
+    instruction?: string;
+    /** A copy, so a later edit of the action cannot make the repeat send more or skip the preview. */
+    action?: CustomAction;
+}
+
 /** What a task carries. Each task type fills in its own fields. */
 export interface TaskContent {
     file?: TFile;
     demo?: boolean;
+    retry?: RetryInfo;
+    /** The one-click run that made this task; its text and its suggestions are reviewed together. */
+    round?: string;
     /** One-click tasks carry NoteSuggestions; mover tasks a FolderSuggestion list; tagger tasks a TagSuggestion list. */
     suggestions?: NoteSuggestions | TagSuggestion[] | FolderSuggestion[];
     noteDraft?: NoteDraft;

@@ -1,6 +1,6 @@
 import { apiVersion, Platform, Plugin, Notice, parseYaml, stringifyYaml, requestUrl } from 'obsidian';
 import type { TAbstractFile, TFile, TFolder } from 'obsidian';
-import type { ApiConfig, AssistantSession, FolderSuggestion, HistoryItem, NoteDraft, NoteGroup, NoteMeta, NoteParts, NoteSuggestions, NotebookStats, OneClickActions, ReviewHunk, RollbackSnapshot, Settings, StoredSettings, StyleProposal, TagSuggestion, Task, TaskContent } from './types';
+import type { ApiConfig, AssistantSession, CustomAction, FolderSuggestion, HistoryItem, NoteDraft, NoteGroup, NoteMeta, NoteParts, NoteSuggestions, NotebookStats, OneClickActions, PickedText, RetryInfo, ReviewHunk, RollbackSnapshot, Settings, StoredSettings, StyleProposal, TagSuggestion, Task, TaskContent } from './types';
 import type { AiSlot, HttpRequest, ModelCacheData } from './vendor/rex-ai-kit/index';
 import { at, list, num, str } from './vendor/rex-ai-kit/json';
 import { AiClient, ModelCache, getProvider, migrateKey, nodeCliRunner, requestUrlTransport } from './vendor/rex-ai-kit/index';
@@ -87,7 +87,12 @@ interface DiffPreviewInput {
     originalContent: string;
     proposedContent: string;
     notebook?: NotebookStats | null;
+    retry?: RetryInfo;
+    round?: string;
 }
+
+/** How runAiStructurizer() and runAiFurigana() were called: a stretch to repeat, or the one-click run they are a step of. */
+interface TextRunOptions { selection?: PickedText; retry?: RetryInfo; round?: string }
 
 /** The note and selection a custom action works on. */
 interface ActionContext {
@@ -858,9 +863,29 @@ class AiAssistantSuite extends Plugin {
         return problem ? `${problem.message} ${problem.next}` : String(errorOf(error)?.message || error);
     }
 
-    errorContent(file: TFile, error: unknown): TaskContent {
+    errorContent(file: TFile, error: unknown, origin: { retry?: RetryInfo; round?: string } = {}): TaskContent {
         const e = errorOf(error);
-        return { type: 'error', file, message: e?.message || String(error), kind: classifyApiError(error), status: e?.status || null, detail: e?.detail || '', configId: e?.configId || null };
+        return { type: 'error', file, message: e?.message || String(error), kind: classifyApiError(error), status: e?.status || null, detail: e?.detail || '', configId: e?.configId || null, ...origin };
+    }
+
+    /** Runs a failed or outdated action again with what it was given the first time. Sends nothing when the selected text cannot be found. */
+    async runAgain(file: TFile, retry?: RetryInfo): Promise<void> {
+        if (!retry) return this.runOneClickSmartProcess(file);
+        let selection = retry.selection;
+        if (selection) {
+            const { text, from } = selection, note = await this.app.vault.read(file);
+            // In a note edited since, only a single match is surely the text that was selected.
+            const at = note === selection.note ? from : note.indexOf(text);
+            if (at < 0 || (note !== selection.note && note.indexOf(text, at + 1) >= 0)) {
+                new Notice(tr('原来选中的那段已经改过或不止一处，没有发送。请重新选中再运行。', 'The text you had selected has changed or appears more than once, so nothing was sent. Select it again and run the action.'), 7000);
+                return;
+            }
+            selection = { text, from: at, to: at + text.length, note };
+        }
+        if (retry.run === 'structurizer') return this.runAiStructurizer(true, file, { selection });
+        if (retry.run === 'furigana') return this.runAiFurigana(true, file, true, { selection });
+        if (retry.run === 'custom') return this.runCustomAction(retry.action?.id || '', file, { action: retry.action, selection });
+        return this.runOneClickSmartProcess(file, retry.actions, undefined, retry.instruction);
     }
 
     openSettings(): void {
@@ -1628,7 +1653,7 @@ class AiAssistantSuite extends Plugin {
         } catch (error) { new Notice(tr(`无法撤回：${errorOf(error)!.message}`, `Cannot undo: ${errorOf(error)!.message}`), 6000); }
     }
 
-    async createDiffPreviewTask({ taskId = null, file, action, title, originalContent, proposedContent, notebook = null }: DiffPreviewInput): Promise<string> {
+    async createDiffPreviewTask({ taskId = null, file, action, title, originalContent, proposedContent, notebook = null, retry, round }: DiffPreviewInput): Promise<string> {
         await this.activateView();
         const id = taskId || `diff-${Date.now()}`;
         const task: Task = {
@@ -1642,6 +1667,8 @@ class AiAssistantSuite extends Plugin {
                 originalContent,
                 proposedContent,
                 notebook,
+                retry,
+                round,
                 originalPreview: this.truncatePreview(originalContent),
                 proposedPreview: this.truncatePreview(proposedContent),
                 applied: false
@@ -1938,7 +1965,7 @@ class AiAssistantSuite extends Plugin {
         });
     }
 
-    async runAiStructurizer(showCompletionCard = true, targetFile: TFile | null = null): Promise<void> {
+    async runAiStructurizer(showCompletionCard = true, targetFile: TFile | null = null, options: TextRunOptions = {}): Promise<void> {
         const app = this.app;
 
         const hasEnabledConfig = this.settings.apiConfigs && this.settings.apiConfigs.some(c => c.enabled !== false && this.isConfigUsable(c));
@@ -1962,8 +1989,11 @@ class AiAssistantSuite extends Plugin {
         let selectionStartOffset: number | null = null;
         let selectionEndOffset: number | null = null;
 
-        // Only process selection if explicitly interactive and selection exists
-        if (activeEditor && activeEditor.getSelection()) {
+        // Only process selection if explicitly interactive and selection exists, or when a run on a selection is repeated
+        if (options.selection) {
+            ({ text: contentToProcess, from: selectionStartOffset, to: selectionEndOffset } = options.selection);
+            isSelection = true;
+        } else if (activeEditor && activeEditor.getSelection()) {
             contentToProcess = activeEditor.getSelection();
             isSelection = true;
             if (activeEditor.posToOffset && activeEditor.getCursor) {
@@ -1998,6 +2028,10 @@ class AiAssistantSuite extends Plugin {
             new Notice(tr("笔记或选中内容为空，无需处理。", 'The note or selection is empty; nothing to do.'));
             return;
         }
+
+        const pickedAt = selectionStartOffset ?? originalFullContent.indexOf(contentToProcess);
+        const picked = isSelection ? { text: contentToProcess, from: pickedAt, to: pickedAt + contentToProcess.length, note: originalFullContent } : undefined;
+        const origin = { round: options.round, retry: options.retry ?? { run: 'structurizer' as const, selection: picked } };
 
         let progressNotice = new Notice(tr("AI 正在重构您的笔记结构...", 'The AI is restructuring your note…'), 0);
         let taskId = `structurizer-${Date.now()}`;
@@ -2030,7 +2064,7 @@ class AiAssistantSuite extends Plugin {
 
             let proposedContent;
             const notebook = !isSelection && this.notebookMarks() ? this.cleanNotebookMarks(newContent, contentToProcess, notebookFm) : null;
-            if (isSelection && activeEditor) {
+            if (isSelection) {
                 const replacement = newContent.trim();
                 if (selectionStartOffset !== null && selectionEndOffset !== null) {
                     proposedContent = originalFullContent.substring(0, selectionStartOffset) +
@@ -2047,6 +2081,7 @@ class AiAssistantSuite extends Plugin {
             await this.createDiffPreviewTask({
                 taskId,
                 notebook: notebook?.stats,
+                ...origin,
                 file: currentFile,
                 action: notebook ? tr('手账整理', 'Notebook tidy') : tr("结构优化", 'Tidy structure'),
                 title: tr(`结构优化预览: ${currentFile.basename}`, `Structure preview: ${currentFile.basename}`),
@@ -2061,12 +2096,12 @@ class AiAssistantSuite extends Plugin {
                 return;
             }
             new Notice(tr(`处理失败：${this.failureText(error)}`, `Failed: ${this.failureText(error)}`), 0);
-            this.view?.updateTask(taskId, { status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error) });
+            this.view?.updateTask(taskId, { status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error, origin) });
             console.error("AI Structurizer Error:", error);
         }
     }
 
-    async runAiFurigana(showCompletionCard = true, targetFile: TFile | null = null, showProgressNotice = true): Promise<void> {
+    async runAiFurigana(showCompletionCard = true, targetFile: TFile | null = null, showProgressNotice = true, options: TextRunOptions = {}): Promise<void> {
         const app = this.app;
 
         const hasEnabledConfig = this.settings.apiConfigs && this.settings.apiConfigs.some(c => c.enabled !== false && this.isConfigUsable(c));
@@ -2090,7 +2125,10 @@ class AiAssistantSuite extends Plugin {
         let selectionStartOffset: number | null = null;
         let selectionEndOffset: number | null = null;
 
-        if (activeEditor && activeEditor.getSelection()) {
+        if (options.selection) {
+            ({ text: contentToProcess, from: selectionStartOffset, to: selectionEndOffset } = options.selection);
+            isSelection = true;
+        } else if (activeEditor && activeEditor.getSelection()) {
             contentToProcess = activeEditor.getSelection();
             isSelection = true;
             if (activeEditor.posToOffset && activeEditor.getCursor) {
@@ -2125,6 +2163,10 @@ class AiAssistantSuite extends Plugin {
             new Notice(tr("笔记或选中内容为空，无需处理。", 'The note or selection is empty; nothing to do.'));
             return;
         }
+
+        const pickedAt = selectionStartOffset ?? originalFullContent.indexOf(contentToProcess);
+        const picked = isSelection ? { text: contentToProcess, from: pickedAt, to: pickedAt + contentToProcess.length, note: originalFullContent } : undefined;
+        const origin = { round: options.round, retry: options.retry ?? { run: 'furigana' as const, selection: picked } };
 
         let progressNotice = showProgressNotice ? new Notice(tr("AI 正在为日文汉字添加假名注音...", 'The AI is adding readings to Japanese kanji…'), 0) : null;
         let taskId = `furigana-${Date.now()}`;
@@ -2177,7 +2219,7 @@ class AiAssistantSuite extends Plugin {
             }
 
             let proposedContent;
-            if (isSelection && activeEditor) {
+            if (isSelection) {
                 if (selectionStartOffset !== null && selectionEndOffset !== null) {
                     proposedContent = originalFullContent.substring(0, selectionStartOffset) +
                         cleanedContent +
@@ -2195,6 +2237,7 @@ class AiAssistantSuite extends Plugin {
             progressNotice?.hide();
             await this.createDiffPreviewTask({
                 taskId,
+                ...origin,
                 file: currentFile,
                 action: tr("日文假名标注", 'Furigana'),
                 title: tr(`假名标注预览: ${currentFile.basename}`, `Furigana preview: ${currentFile.basename}`),
@@ -2210,7 +2253,7 @@ class AiAssistantSuite extends Plugin {
                 return;
             }
             new Notice(tr(`处理失败：${this.failureText(error)}`, `Failed: ${this.failureText(error)}`), 0);
-            this.view?.updateTask(taskId, { status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error) });
+            this.view?.updateTask(taskId, { status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error, origin) });
             console.error("AI Furigana Error:", error);
         }
     }
@@ -2583,6 +2626,11 @@ class AiAssistantSuite extends Plugin {
             return;
         }
 
+        const origin = {
+            round: `run-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+            retry: { run: 'one-click' as const, actions: { ...oneClickProcessActions }, instruction: this.currentUserInstruction || '' },
+        };
+
         let progressNotice = new Notice(tr('开始整理…', 'Starting…'), 0);
         // 走到哪一步：通知和侧栏横幅都显示“第 n 步，共 m 步”
         const interactiveCount = actions.filter(a => a !== 'structurizer' && a !== 'furigana').length ? 1 : 0;
@@ -2600,7 +2648,7 @@ class AiAssistantSuite extends Plugin {
             // --- 1. Structurizer (if enabled) ---
             if (oneClickProcessActions.structurizer) {
                 setStep(tr('整理正文结构', 'tidying the structure'));
-                await this.runAiStructurizer(false, currentFile);
+                await this.runAiStructurizer(false, currentFile, origin);
                 if (shouldStop()) { progressNotice.hide(); this.lastCancelled = currentFile.path; return; }
                 // Re-read file content after potential modification
                 // Keep currentFile pinned to the original target.
@@ -2608,7 +2656,7 @@ class AiAssistantSuite extends Plugin {
 
             if (oneClickProcessActions.furigana) {
                 setStep(tr('给日文加假名', 'adding furigana'));
-                await this.runAiFurigana(false, currentFile, false);
+                await this.runAiFurigana(false, currentFile, false, origin);
                 if (shouldStop()) { progressNotice.hide(); this.lastCancelled = currentFile.path; return; } // 复用一键处理的进度提示，不再额外弹窗
                 // Keep currentFile pinned to the original target.
             }
@@ -2777,6 +2825,7 @@ ${contextForPrompt}${this.vaultRulesBlock()}${this.languageHintBlock(contentToPr
                 status: 'displaying',
                 title: tr(`智能处理建议: ${currentFile.basename}`, `Suggestions: ${currentFile.basename}`),
                 content: {
+                    ...origin,
                     originalContent: noteOriginalContent,
                     suggestions: {
                         // The AI's own object, with title, summary and one-liner filled in above. Anything else
@@ -2798,7 +2847,7 @@ ${contextForPrompt}${this.vaultRulesBlock()}${this.languageHintBlock(contentToPr
                 return;
             }
             new Notice(tr(`整理失败：${this.failureText(error)}`, `Tidying failed: ${this.failureText(error)}`), 8000);
-            this.view?.addTask({ id: `error-${Date.now()}`, status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error) });
+            this.view?.addTask({ id: `error-${Date.now()}`, status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error, origin) });
             console.error("One Click Process Error:", error);
         }
     }
@@ -3550,7 +3599,7 @@ ${content}`)
         return labels[mode] || labels.sidebar;
     }
 
-    async getCurrentActionContext(targetFile: TFile | null = null): Promise<ActionContext> {
+    async getCurrentActionContext(targetFile: TFile | null = null, picked?: PickedText): Promise<ActionContext> {
         const currentFile = targetFile || this.app.workspace.getActiveFile() || this.assistantLastFile;
         if (!currentFile) {
             throw new Error(tr('没有活动的笔记文件。', 'No active note.'));
@@ -3562,7 +3611,9 @@ ${content}`)
         let selectionStartOffset: number | null = null;
         let selectionEndOffset: number | null = null;
 
-        if (editor && editor.getSelection()) {
+        if (picked) {
+            ({ text: selection, from: selectionStartOffset, to: selectionEndOffset } = picked);
+        } else if (editor && editor.getSelection()) {
             selection = editor.getSelection();
             if (editor.posToOffset && editor.getCursor) {
                 selectionStartOffset = editor.posToOffset(editor.getCursor('from'));
@@ -3633,8 +3684,8 @@ ${content}`)
         return candidate;
     }
 
-    async runCustomAction(actionId: string, targetFile: TFile | null = null): Promise<void> {
-        const action = (this.settings.customActions || []).find(item => item.id === actionId);
+    async runCustomAction(actionId: string, targetFile: TFile | null = null, repeat: { action?: CustomAction; selection?: PickedText } = {}): Promise<void> {
+        const action = repeat.action || (this.settings.customActions || []).find(item => item.id === actionId);
         if (!action || action.enabled === false) {
             new Notice(tr('未找到启用的自定义动作。', 'No enabled custom action found.'), 3000);
             return;
@@ -3649,7 +3700,7 @@ ${content}`)
         let progressNotice = new Notice(tr(`正在执行 ${action.name || '自定义动作'}...`, `Running ${action.name || 'custom action'}…`), 0);
 
         try {
-            const context = await this.getCurrentActionContext(targetFile);
+            const context = await this.getCurrentActionContext(targetFile, repeat.selection);
             const prompt = this.renderCustomPrompt(action.prompt, context);
             if (!prompt.trim()) {
                 throw new Error(tr('自定义 Action 的 Prompt 为空。', 'The custom action prompt is empty.'));
@@ -3680,11 +3731,13 @@ ${content}`)
             const outputMode = action.outputMode || 'sidebar';
 
             if (outputMode === 'diff') {
+                const pickedAt = context.selectionStartOffset ?? context.originalContent.indexOf(context.selection);
                 await this.createDiffPreviewTask({
                     taskId,
                     file: context.file,
                     action: action.name || tr('自定义动作', 'Custom action'),
                     title: tr(`${action.name || '自定义动作'} 预览: ${context.file.basename}`, `${action.name || 'Custom action'} preview: ${context.file.basename}`),
+                    retry: { run: 'custom', action: { ...action }, selection: context.selection ? { text: context.selection, from: pickedAt, to: pickedAt + context.selection.length, note: context.originalContent } : undefined },
                     originalContent: context.originalContent,
                     proposedContent: this.buildReplacementContent(context, result)
                 });

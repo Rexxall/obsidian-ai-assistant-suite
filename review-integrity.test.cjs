@@ -136,3 +136,52 @@ test('a note with display formulas survives a model that changes nothing, for ti
 test('a replacement without offsets is written literally',()=>{
  const {p}=fixture();assert.equal(p.buildReplacementContent({originalContent:'a X b',selection:'X',selectionStartOffset:null,selectionEndOffset:null},'$$ $& $1'),'a $$ $& $1 b');
 });
+
+// ---- retry ----
+const down=()=>Object.assign(new Error('server error 503'),{status:503});
+for(const [run,mark] of [['runAiStructurizer','TIDY'],['runAiFurigana','KANA']]){
+ test(`${run}: retrying a failed selection sends that selection and nothing else`,async()=>{
+  const f=fixture('PRIVATE start\npick me\nPRIVATE end\n');f.select(14,21);f.answers.push(down(),run==='runAiFurigana'?'pick me':'picked');
+  await f.p[run]();f.app.workspace.activeEditor=null;
+  await f.panel().button('重新生成本篇建议').onclick();
+  assert.equal(f.sent.length,2);for(const q of f.sent){assert.ok(q.startsWith(mark)&&q.includes('pick me'));assert.doesNotMatch(q,/PRIVATE|MYTAG|MyFolder/);}
+  const last=f.v.tasks.at(-1);assert.equal(last.type,'diff-preview');if(run==='runAiStructurizer')assert.equal(last.content.proposedContent,'PRIVATE start\npicked\nPRIVATE end\n');
+ });
+}
+test('if the selected text is gone, or no longer unique, the retry sends nothing and says so',async()=>{
+ for(const text of ['PRIVATE start\nother\n','x\npick me\npick me\n']){
+  const f=fixture('PRIVATE start\npick me\nPRIVATE end\n');f.select(14,21);f.answers.push(down());await f.p.runAiStructurizer();f.app.workspace.activeEditor=null;f.a.text=text;const said=f.notices.length;
+  await f.panel().button('重新生成本篇建议').onclick();assert.equal(f.sent.length,1);assert.ok(f.notices.length>said);
+ }
+});
+test('a selection that moved in the note is still the one that is sent and replaced',async()=>{
+ const f=fixture('pick me\nend\n');f.select(0,7);f.answers.push(down(),'picked');await f.p.runAiStructurizer();f.app.workspace.activeEditor=null;f.a.text='new line\npick me\nend\n';
+ await f.panel().button('重新生成本篇建议').onclick();assert.equal(f.v.tasks.at(-1).content.proposedContent,'new line\npicked\nend\n');
+});
+test('retrying a whole-note action, or a run with chosen steps, repeats just that',async()=>{
+ const f=fixture('whole note\n');f.answers.push(down(),'tidy');await f.p.runAiStructurizer(true,f.a);await f.panel().button('重新生成本篇建议').onclick();
+ assert.equal(f.sent.length,2);assert.ok(f.sent[1].startsWith('TIDY'));
+ const g=fixture('whole note\n');g.answers.push(down(),'{"mover_suggestions":["MyFolder"]}');await g.p.runOneClickSmartProcess(g.a,{mover:true},undefined,'be brief');await g.panel().button('重新生成本篇建议').onclick();
+ assert.equal(g.sent.length,2);assert.match(g.sent[1],/MyFolder/);assert.doesNotMatch(g.sent[1],/MYTAG/);assert.match(g.sent[1],/be brief/);
+});
+test('regenerating outdated suggestions for a selection also stays inside it',async()=>{
+ const f=fixture('PRIVATE\npick me\n');f.select(8,15);f.answers.push('picked','picked again');await f.p.runAiStructurizer();f.app.workspace.activeEditor=null;f.a.text='PRIVATE more\npick me\n';f.draft().stale=true;
+ await f.panel().button('按现在的原文重新生成').onclick();assert.equal(f.sent.length,2);assert.doesNotMatch(f.sent[1],/PRIVATE|MYTAG/);
+});
+
+test('if the selected line was deleted, an equal line in its place is not taken for it',async()=>{
+ const f=fixture('x\nx\n');f.select(0,1);f.answers.push(down(),'Y');await f.p.runAiStructurizer();f.app.workspace.activeEditor=null;
+ await f.panel().button('重新生成本篇建议').onclick();assert.equal(f.sent.length,2,'an unchanged note is retried');
+ const g=fixture('x\nx\nx\n');g.select(0,1);g.answers.push(down());await g.p.runAiStructurizer();g.app.workspace.activeEditor=null;g.a.text='x\nx\n';
+ await g.panel().button('重新生成本篇建议').onclick();assert.equal(g.sent.length,1);
+});
+test('regenerating a custom action uses its settings from the first run, so it neither sends more nor skips the preview',async()=>{
+ const f=fixture('PRIVATE\npick me\n'),action={id:'t',name:'t',outputMode:'diff',prompt:'MINE {{selection}}'};f.p.settings.customActions=[action];f.select(8,15);f.answers.push('new','newer');await f.p.runCustomAction('t');
+ f.app.workspace.activeEditor=null;f.a.text='PRIVATE more\npick me\n';f.draft().stale=true;action.prompt='MINE {{selection}} {{content}}';action.outputMode='append';
+ await f.panel().button('按现在的原文重新生成').onclick();assert.deepEqual(f.sent,['MINE pick me','MINE pick me']);assert.equal(f.a.text,'PRIVATE more\npick me\n');
+});
+test('regenerating a custom action runs that action on the same selection, not the default steps',async()=>{
+ const f=fixture('PRIVATE\npick me\n');f.p.settings.customActions=[{id:'t',name:'t',outputMode:'diff',prompt:'MINE {{selection}}'}];f.select(8,15);f.answers.push('$& new','newer');await f.p.runCustomAction('t');
+ assert.equal(f.v.tasks.at(-1).content.proposedContent,'PRIVATE\n$& new\n');f.app.workspace.activeEditor=null;f.a.text='PRIVATE more\npick me\n';f.draft().stale=true;
+ await f.panel().button('按现在的原文重新生成').onclick();assert.deepEqual(f.sent,['MINE pick me','MINE pick me']);
+});
