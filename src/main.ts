@@ -441,6 +441,11 @@ class AiAssistantSuite extends Plugin {
             const incoming = at(importedSettings, key);
             const own = (local[key] ?? []) as unknown[];
             const seen = new Set(own.map(sameKey));
+            // A snapshot may have moved to the other stack since the backup was made.
+            if (key === 'rollbackHistory' || key === 'rollbackRedoHistory') {
+                const other = key === 'rollbackHistory' ? local.rollbackRedoHistory : local.rollbackHistory;
+                for (const snapshot of other ?? []) if (snapshot?.id) seen.add(sameKey(snapshot));
+            }
             const extra: unknown[] = [];
             for (const entry of Array.isArray(incoming) ? incoming as unknown[] : []) {
                 const k = sameKey(entry);

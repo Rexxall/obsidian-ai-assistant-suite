@@ -40,6 +40,19 @@ test('importing settings without history keeps two edits to one note redoable in
     await plugin.redoLastRollback();assert.equal(state.text,'first');
     await plugin.redoLastRollback();assert.equal(state.text,'second');
 });
+test('an overlapping backup keeps applied edits out of redo and undone edits out of undo',async()=>{
+    const {plugin,file,state}=fixture('0');
+    const a=await plugin.applyContentChange(file,'A','0','1');
+    const b=await plugin.applyContentChange(file,'B','1','2');
+    const c={...b,id:'c',action:'C',originalContent:'2',appliedContent:'3'};
+    await plugin.rollbackLastChange();
+    plugin.settings=plugin.mergeImportedSettings({rollbackRedoHistory:[{...a},{...b},c]});
+    assert.deepEqual(Array.from(plugin.settings.rollbackRedoHistory,r=>r.action),['B','C']);
+    plugin.settings=plugin.mergeImportedSettings({rollbackHistory:[{...b},{...a}]});
+    assert.deepEqual(Array.from(plugin.settings.rollbackHistory,r=>r.action),['A']);
+    await plugin.redoLastRollback();assert.equal(state.text,'2');
+    await plugin.redoLastRollback();assert.equal(state.text,'3');
+});
 test('race inside Vault.process preserves user edit and removes unapplied snapshot',async()=>{
     const {plugin,file,state}=fixture('before');state.race=true;
     await assert.rejects(plugin.applyContentChange(file,'test','before','after'));

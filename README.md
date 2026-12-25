@@ -41,12 +41,14 @@ Something not working? [Copy a fix-it prompt](docs/troubleshooting.md) for your 
 <details>
 <summary><b>How it works</b></summary>
 
-Ask an AI to suggest a title, summary, tags, a folder and tidier text for the note you are on. Nothing is written until you apply it, and every change can be undone.
+Ask an AI to suggest a title, summary, tags, a folder and tidier text for the note you are on. These suggestions only change your note when you apply them. You can undo each change.
 
-1. Under *Tidy*, choose what you want for the open note: title and summary, tags, folder, tidy text, furigana for Japanese, or a custom action. Then **Generate suggestions**.
+1. Under *Tidy*, choose what you want for the open note: title and summary, tags, folder, tidy text or furigana for Japanese. Then **Generate suggestions**.
 2. Under *This note*, each part is one row. Open a row to edit it or leave it out; **Apply** writes that part and **Accept all** writes every part you kept.
 3. **Compare** sets the tidied text against the original, change by change, old above new. Turn off any change you do not want; only the ones you keep are written.
 4. If the note changed after the suggestions were made, nothing is written and you can generate again from the current text. Every applied note can be undone. For a folder, run a batch and review the results one note at a time.
+
+For custom actions, *Change preview* waits for you to apply the result. Two output modes write without a preview. *Append to current note* adds the result after the latest text, including edits you made while waiting. *Create new note* saves the result in a separate note.
 
 ![Before and after: the tidied text compared with the original change by change, beside the note assistant's rows for title, tags, folder and text](docs/screenshots/hero.png)
 

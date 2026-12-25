@@ -11,7 +11,7 @@ function fixture(requestUrl=async()=>({status:200,text:OK}),keys={'deepseek-api-
  vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},navigator:{platform:'test'},AbortController,URL,module,console,require:()=>obsidian});
  const p=new module.exports();p.manifest={version:'x'};p.settings={apiConfigs:[]};
  p.app={secretStorage:{getSecret:id=>keys[id]??null}};
- return Object.assign(p,{calls});
+ return Object.assign(p,{calls,obsidian});
 }
 const deepseek=(extra={})=>({id:'d',ai:{provider:'deepseek',model:'deepseek-flash'},...extra});
 
@@ -63,12 +63,32 @@ test('test connection tells missing key, missing address and each server answer 
  for(const [status,text,kind] of cases){
   const p=fixture(async()=>({status,text}));const r=await p.validateApiConfig(deepseek());
   assert.equal(r.valid,false);assert.equal(r.kind,kind,`${status} ${text}`);assert.ok(r.next.length>0);
+  if(status===503)assert.match(r.message,/HTTP 503/);
   assert.ok(!JSON.stringify(r).includes('secretvalue'),'key never appears in the result');
  }
  const none=fixture(undefined,{});assert.equal((await none.validateApiConfig(deepseek())).kind,'no-key');
  const p=fixture();assert.equal((await p.validateApiConfig({id:'c',ai:{provider:'custom',model:'m'}})).kind,'no-url');
  const net=fixture(async()=>{throw new Error('net::ERR_CONNECTION_REFUSED');});
  assert.equal((await net.validateApiConfig({id:'l',ai:{provider:'ollama',model:'m'}})).kind,'network');
+});
+test('Antigravity reports FAILED in the interface language without inventing an HTTP status',async()=>{
+ for(const [language,localFailure] of [['en',/failed to run/],['zh',/执行失败/],['ja',/実行に失敗しました/]]){
+  const p=fixture(),config={id:'a',ai:{provider:'antigravity',model:''}};
+  p.obsidian.getLanguage=()=>language;
+  p.settings.apiConfigs=[config];
+  const client=p.aiClient();
+  client.o.cli={find:async()=> 'agy',run:async(_,line)=>{
+   line(JSON.stringify({event:'result',conversation_id:'00000000-0000-0000-0000-000000000000',result:{status:'FAILED',error:''}}));
+   return {code:0,stderr:''};
+  }};
+  p.aiClient=()=>client;
+  const r=await p.validateApiConfig(config);
+  assert.equal(r.kind,'server');assert.equal(p.lastApiProblem.status,null);
+  assert.doesNotMatch(r.message,/HTTP/);assert.match(r.message,/FAILED/);assert.match(r.message,localFailure);
+  assert.equal(p.failureProblem({kind:'server',configId:'a',detail:'status FAILED'}).message,r.message);
+  const other=p.failureProblem({kind:'server',configId:'a',detail:'private stderr'});
+  assert.match(other.message,localFailure);assert.doesNotMatch(other.message,/HTTP|private stderr/);
+ }
 });
 test('a key problem links straight to the provider console',async()=>{
  const p=fixture(async()=>({status:401,text:'bad key'}));const r=await p.validateApiConfig(deepseek());

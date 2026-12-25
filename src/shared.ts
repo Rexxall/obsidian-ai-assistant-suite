@@ -1,6 +1,6 @@
 import { FuzzySuggestModal, Modal, getLanguage } from 'obsidian';
 import type { App } from 'obsidian';
-import { AiError, getProvider, inferProviderId, resolveProvider, slotFromEndpoint } from './vendor/rex-ai-kit/index';
+import { AiError, getProvider, inferProviderId, langFrom, providerName, resolveProvider, slotFromEndpoint } from './vendor/rex-ai-kit/index';
 import type { AiSlot, Provider } from './vendor/rex-ai-kit/index';
 import { at, num, str } from './vendor/rex-ai-kit/json';
 import type { ApiConfig, Settings } from './types';
@@ -144,6 +144,15 @@ export function describeApiProblem(kind: string, config: ApiConfig | null = null
         'aborted': [tr('已取消。', 'Cancelled.'), tr('需要时再点一次。', 'Run it again when you need it.')],
         'other': [tr(`连接失败。${detail}`, `Connection failed.${detail}`), tr('复制诊断信息，对照服务商文档检查。', 'Copy the diagnostics and compare them with the provider\'s docs.')],
     };
+    if (provider?.localAgent && kind === 'server' && !errorStatus) {
+        // Only show the CLI's status token. Other details can contain raw stderr.
+        const status = /^status ([A-Z][A-Z_]*)$/.exec(errorDetail || '')?.[1];
+        if (langFrom(getLanguage?.()) === 'ja') {
+            return { kind, message: `${providerName(provider, 'ja')}の実行に失敗しました${status ? `（${status}）` : ''}。`, next: 'しばらくしてからもう一度お試しください。', keyPage: '' };
+        }
+        const message = tr(`${name} 执行失败${status ? `（${status}）` : ''}。`, `${name} failed to run${status ? ` (${status})` : ''}.`);
+        return { kind, message, next: table.server[1], keyPage: '' };
+    }
     // A CLI on this computer has no key: "no key" means the program was not found, "auth" that it is not signed in.
     if (provider?.localAgent && (kind === 'no-key' || kind === 'auth')) {
         const message = kind === 'no-key' ? tr(`这台电脑上找不到 ${name}。`, `${name} was not found on this computer.`) : tr(`${name} 还没有登录。`, `${name} is not signed in.`);

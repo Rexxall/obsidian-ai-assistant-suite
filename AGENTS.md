@@ -37,7 +37,8 @@ Do not change `version` in `manifest.json`, `package.json`, `package-lock.json` 
 
 ## User notes and settings
 
-- Nothing is written to a note until the user applies a preview. Every content write goes through `applyContentChange` / `guardedWrite` in `src/main.ts`, which stop if the note changed since the preview and keep an undo snapshot. New actions must use them, not `vault.modify`.
+- Note reviews and diff previews write only when the user applies them. For edits to existing text, use `applyContentChange` / `guardedWrite` in `src/main.ts` to check the expected text and keep an undo snapshot. Never use `vault.modify`.
+- Two custom action modes write without a preview. `append` uses `applyContentChange` with the latest text, including edits made during generation. `new-note` uses `vault.create` at a unique path and leaves the source note alone.
 - Move and rename with `app.fileManager.renameFile`, edit tags with `app.fileManager.processFrontMatter`, delete with `app.fileManager.trashFile`.
 - API keys live in Obsidian's Keychain (`app.secretStorage`). Never write a key to `data.json`, a note or a log.
 - A note is sent to a second AI service only when that service has `allowFallback` turned on. Keep it that way.
