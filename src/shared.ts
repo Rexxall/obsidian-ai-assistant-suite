@@ -649,6 +649,19 @@ export function withoutFurigana(text: string): string {
         .replace(/([\u3400-\u9fff\uf900-\ufaff々〆ヶ]+)[(（【][\u3041-\u309f\u30a0-\u30ffー・]+[)）】]/g, '$1');
 }
 
+/**
+ * Fills {{name}} in a prompt template in one pass, so $ and {{…}} inside a note stay as written.
+ * Names without a value are left alone. Built-in prompts fill each name once (`once`), custom actions every time.
+ */
+export function fillPrompt(template: string, values: Record<string, string>, once = true): string {
+    const used = new Set<string>();
+    return template.replace(/\{\{(\w+)\}\}/g, (found, name: string) => {
+        if (!Object.prototype.hasOwnProperty.call(values, name) || (once && used.has(name))) return found;
+        used.add(name);
+        return values[name];
+    });
+}
+
 // Models sometimes echo the --- lines the prompt put around the note. When the note itself does
 // not start (or end) with one, they are dropped, or they would turn the body into properties.
 export function dropEchoedRules(original: string, output: string): string {

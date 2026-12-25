@@ -119,3 +119,20 @@ test('the whole-note view and the folded unchanged text show it too',async()=>{
  const f=fixture('a\n');await f.suggest('---\nHIDDEN\n---\na\n');await f.preview.showTask(f.v.tasks[0]);f.rendered.length=0;f.preview.mode='whole';await f.preview.paint();assert.ok(f.rendered.join('|').includes('HIDDEN'));
  const g=fixture('---\nHIDDEN\n---\na\n\nb\n');await g.suggest('---\nHIDDEN\n---\na\n\nB\n');await g.preview.showTask(g.v.tasks[0]);assert.ok(g.rendered.concat(g.preview.contentEl.all().map(e=>e.text||'')).join('|').includes('HIDDEN'));
 });
+
+// ---- $ in notes ----
+const MONEY='price $& and $1, shell $\' and $`, $$inline$$\n\n$$\nE=mc^2\n$$\n\n{{count}} {{file_path}} {{selection}}';
+test('note text reaches every prompt unchanged, whatever $ or {{…}} it contains',()=>{
+ const {p}=fixture();
+ for(const [name,prompt] of Object.entries({tidy:p.getStructurizerPrompt(MONEY),kana:p.getFuriganaPrompt(MONEY),meta:p.getMetaPrompt(MONEY),tags:p.getTaggerPrompt(['$&','$$'],MONEY),move:p.getMoverPrompt(['$$','$&'],MONEY),
+  custom:p.renderCustomPrompt('A {{content}} B',{content:MONEY}),picked:p.renderCustomPrompt('A {{selection}} B',{content:'x',selection:MONEY})}))assert.ok(prompt.includes(MONEY),name);
+ assert.ok(p.getTaggerPrompt(['$&','$$'],'x').includes('$&， $$'));
+ assert.equal(p.renderCustomPrompt('{{content}} {{content}} {{file_name}} {{other}}',{content:'c',file:{basename:'n',path:'n.md'}}),'c c n {{other}}');
+});
+test('a note with display formulas survives a model that changes nothing, for tidy and for furigana',async()=>{
+ const note='質量\n\n$$\nE=mc^2\n$$';
+ for(const run of ['runAiStructurizer','runAiFurigana']){const f=fixture(note);f.answers.push(q=>q.slice(5,-4));await f.p[run](true,f.a);assert.equal(f.v.tasks[0].type,'diff-preview',run);assert.equal(f.v.tasks[0].content.proposedContent,note,run);}
+});
+test('a replacement without offsets is written literally',()=>{
+ const {p}=fixture();assert.equal(p.buildReplacementContent({originalContent:'a X b',selection:'X',selectionStartOffset:null,selectionEndOffset:null},'$$ $& $1'),'a $$ $& $1 b');
+});

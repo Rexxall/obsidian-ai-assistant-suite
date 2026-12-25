@@ -10,7 +10,7 @@ import type { ChangedRange } from './review-hunks';
 import * as promptVersions from './prompt-versions';
 import type { MergeResult, PromptKey, PromptState } from './prompt-versions';
 import { SHIPPED_PROMPT_DEFAULTS } from './prompt-defaults-shipped';
-import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAULT_SETTINGS, FIRST_RUN_ORDER, GlassModal, PLUGIN_SECRET_PREFIX, PROMPT_DEFAULTS, REDACTED_API_KEY, SETTINGS_KINDS, aiLang, classifyApiError, connectionChecks, defaultModelOf, describeApiProblem, hostOf, dropEchoedRules, trimBlankLines, withoutFurigana, isChineseInterface, destinationHost, onlyFuriganaAdded, loopbackEndpoint, onThisDevice, providerLabel, providerOf, readLegacyKey, sharedSecretNameFor, slotFromLegacyConfig, slotOf, tr } from './shared';
+import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAULT_SETTINGS, FIRST_RUN_ORDER, GlassModal, PLUGIN_SECRET_PREFIX, PROMPT_DEFAULTS, REDACTED_API_KEY, SETTINGS_KINDS, aiLang, classifyApiError, connectionChecks, defaultModelOf, describeApiProblem, hostOf, dropEchoedRules, fillPrompt, trimBlankLines, withoutFurigana, isChineseInterface, destinationHost, onlyFuriganaAdded, loopbackEndpoint, onThisDevice, providerLabel, providerOf, readLegacyKey, sharedSecretNameFor, slotFromLegacyConfig, slotOf, tr } from './shared';
 import { AssistantNotePreview, AssistantView } from './views';
 import { BatchFileSelectionModal, MERGE_BLOCKERS, MergeDraftModal, MergeNotePicker, mergeLabels } from './modals';
 import { AiAssistantSettingTab } from './settings-tab';
@@ -2037,7 +2037,7 @@ class AiAssistantSuite extends Plugin {
                         replacement +
                         originalFullContent.substring(selectionEndOffset);
                 } else {
-                    proposedContent = originalFullContent.replace(contentToProcess, replacement);
+                    proposedContent = originalFullContent.replace(contentToProcess, () => replacement);
                 }
             } else {
                 proposedContent = originalFrontmatter + (notebook ? notebook.text : newContent).trim();
@@ -2183,7 +2183,7 @@ class AiAssistantSuite extends Plugin {
                         cleanedContent +
                         originalFullContent.substring(selectionEndOffset);
                 } else {
-                    proposedContent = originalFullContent.replace(contentToProcess, cleanedContent);
+                    proposedContent = originalFullContent.replace(contentToProcess, () => cleanedContent);
                 }
             } else {
                 // 原文前后的空行照原样放回，只换中间加了读音的部分
@@ -2832,7 +2832,7 @@ ${contextForPrompt}${this.vaultRulesBlock()}${this.languageHintBlock(contentToPr
             prompt += tr(`\n\n**注意**: 文件已有${skipInstructions.join("和")}字段，请跳过生成这些字段，只返回需要生成的字段。`, `\n\n**Note**: the note already has ${skipInstructions.join(" and ")}; skip ${skipInstructions.length > 1 ? "those fields" : "that field"} and return only the fields still needed.`);
         }
 
-        return prompt.replace('{{content}}', content) + this.vaultRulesBlock(true) + this.languageHintBlock(content) + this.titleHintBlock();
+        return fillPrompt(prompt, { content }) + this.vaultRulesBlock(true) + this.languageHintBlock(content) + this.titleHintBlock();
     }
 
     // 提示词跟界面语言走：没改过的默认提示词，英文界面发英文版；本人改过的照原样发
@@ -2952,10 +2952,7 @@ Make sure the JSON is valid.`) + this.vaultRulesBlock(true) + this.languageHintB
     }
 
     getTaggerPrompt(existingTags: string[], content: string): string {
-        const prompt = this.promptSetting('taggerPrompt')
-            .replace('{{existing_tags}}', existingTags.join('， '))
-            .replace('{{content}}', content)
-            .replace('{{count}}', String(this.settings.taggerSuggestionsCount)) + this.vaultRulesBlock();
+        const prompt = fillPrompt(this.promptSetting('taggerPrompt'), { existing_tags: existingTags.join('， '), content, count: String(this.settings.taggerSuggestionsCount) }) + this.vaultRulesBlock();
         if (!this.settings.taggerExistingOnly) return prompt;
         return tr(`${prompt}\n\n**额外规则：** 只能从“现有标签列表”里挑选，不要创造任何新标签；没有合适的就少给几个。`, `${prompt}\n\n**Extra rule:** choose only from the existing tags and create no new ones; if few fit, give fewer.`);
     }
@@ -3324,24 +3321,19 @@ Make sure the JSON is valid.`) + this.vaultRulesBlock(true) + this.languageHintB
     }
 
     getMoverPrompt(folderPaths: string[], content: string): string {
-        return this.promptSetting('moverPrompt')
-            .replace('{{folder_list}}', JSON.stringify(folderPaths, null, 2))
-            .replace('{{content}}', content)
-            .replace('{{count}}', String(this.settings.moverSuggestionsCount)) + this.vaultRulesBlock();
+        return fillPrompt(this.promptSetting('moverPrompt'), { folder_list: JSON.stringify(folderPaths, null, 2), content, count: String(this.settings.moverSuggestionsCount) }) + this.vaultRulesBlock();
     }
 
     getTranslationPrompt(phrases: string[]): string {
-        return this.promptSetting('translationPrompt')
-            .replace('{{target_language}}', this.settings.taggerTranslationTargetLanguage)
-            .replace('{{phrases_to_translate}}', phrases.join('\n'));
+        return fillPrompt(this.promptSetting('translationPrompt'), { target_language: this.settings.taggerTranslationTargetLanguage, phrases_to_translate: phrases.join('\n') });
     }
 
     getStructurizerPrompt(contentToProcess: string, fm: Record<string, unknown> = {}): string {
-        return this.promptSetting('structurizerPrompt').replace('{{content}}', contentToProcess) + this.vaultRulesBlock(true) + this.notebookPromptBlock(fm) + this.userInstructionBlock();
+        return fillPrompt(this.promptSetting('structurizerPrompt'), { content: contentToProcess }) + this.vaultRulesBlock(true) + this.notebookPromptBlock(fm) + this.userInstructionBlock();
     }
 
     getFuriganaPrompt(contentToProcess: string): string {
-        return this.promptSetting('furiganaPrompt').replace('{{content}}', contentToProcess);
+        return fillPrompt(this.promptSetting('furiganaPrompt'), { content: contentToProcess });
     }
 
     // 将 inline code (`...`) 里的 <ruby>...<rt>...</rt></ruby> 转成 括号假名：漢字(かな)
@@ -3388,7 +3380,7 @@ Make sure the JSON is valid.`) + this.vaultRulesBlock(true) + this.languageHintB
     restoreCodeBlocks(text: string, codeBlocks: string[], placeholders: string[]): string {
         let restoredText = text;
         placeholders.forEach((placeholder, index) => {
-            restoredText = restoredText.replace(placeholder, codeBlocks[index]);
+            restoredText = restoredText.replace(placeholder, () => codeBlocks[index]);
         });
         return restoredText;
     }
@@ -3609,11 +3601,7 @@ ${content}`)
             file_name: context.file?.basename || '',
             file_path: context.file?.path || ''
         };
-        return String(template || tr('请处理以下内容：\n\n{{content}}', 'Process the content below:\n\n{{content}}'))
-            .replace(/\{\{content\}\}/g, replacements.content)
-            .replace(/\{\{selection\}\}/g, replacements.selection)
-            .replace(/\{\{file_name\}\}/g, replacements.file_name)
-            .replace(/\{\{file_path\}\}/g, replacements.file_path);
+        return fillPrompt(String(template || tr('请处理以下内容：\n\n{{content}}', 'Process the content below:\n\n{{content}}')), replacements, false);
     }
 
     buildReplacementContent(context: ActionContext, replacement: string | null | undefined): string {
@@ -3624,7 +3612,7 @@ ${content}`)
                     cleaned +
                     context.originalContent.substring(context.selectionEndOffset);
             }
-            return context.originalContent.replace(context.selection, cleaned);
+            return context.originalContent.replace(context.selection, () => cleaned);
         }
         return cleaned;
     }
