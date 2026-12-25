@@ -3751,7 +3751,7 @@ ${content}`)
                 type: 'error',
                 status: 'displaying',
                 title: tr(`${action.name || '自定义动作'} 失败`, `${action.name || 'Custom action'} failed`),
-                content: { message: errorOf(error)!.message, type: 'error' }
+                content: { message: this.failureText(error), type: 'error' }
             });
             new Notice(tr(`自定义动作失败：${this.failureText(error)}`, `Custom action failed: ${this.failureText(error)}`), 5000);
             console.error('Custom Action Error:', error);
