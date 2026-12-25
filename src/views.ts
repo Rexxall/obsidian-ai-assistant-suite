@@ -24,13 +24,14 @@ const yamlText = (value: unknown): string => String(value);
  * A run writes its tidied text (a diff preview) first and its suggestion card (one-click) last,
  * so one run is everything after the card before it, up to its own card. Previews after the last
  * card are a newer run that made no card (tidy only); failures after it keep the card they follow.
+ * Text from another run before the card (tidied first, filed later) is not part of the card's run.
  */
 function latestRound(tasks: Task[]): Task[] {
     const cards = tasks.map((t, i) => (t.type === 'one-click' ? i : -1)).filter(i => i >= 0);
     const last = cards.at(-1) ?? -1;
     const after = tasks.slice(last + 1);
     if (last < 0 || after.some(t => t.type === 'diff-preview')) return after.length ? after : tasks;
-    return tasks.slice((cards.at(-2) ?? -1) + 1);
+    return tasks.filter((t, i) => i >= last || (i > (cards.at(-2) ?? -1) && t.content.round === tasks[last].content.round));
 }
 
 function noteSuggestionsOf(task: Task | undefined): NoteSuggestions | undefined {
@@ -467,13 +468,17 @@ export class AssistantView extends ItemView {
         const suggestions: NoteSuggestions = noteSuggestionsOf(latest) || {};
         const diffs = group.tasks.filter(t => t.type === 'diff-preview' && !t.content.applied && !t.content.noteApplied);
         const signature = group.tasks.map(t => t.id).join('|');
+        // A text turned down in an earlier draft of this note stays turned down when a new run rebuilds the draft.
+        const refused = new Set<string>();
+        for (const { content: { noteDraft: old } } of group.tasks) if (old?.diffId) { if (old.skipped?.includes('body')) refused.add(old.diffId); else refused.delete(old.diffId); }
+        const open = diffs.filter(t => !refused.has(t.id));
         if (!anchor.content.noteDraft || anchor.content.noteDraft.signature !== signature) {
             anchor.content.noteDraft = { signature, meta: { ...suggestions.meta },
                 tags: (suggestions.tags || []).map(tagValue),
                 folder: suggestions.mover?.[0]?.path || group.file.parent?.path || '/',
                 useMeta: !!suggestions.meta, useTags: !!suggestions.tags?.length, useFolder: !!suggestions.mover?.length,
-                rename: !!this.plugin.settings.metaRenameDefault, diffId: diffs.at(-1)?.id || '', originalTaskId: latest?.id,
-                originalPath: group.file.path, applied: [], skipped: [] };
+                rename: !!this.plugin.settings.metaRenameDefault, diffId: (open.at(-1) || diffs.at(-1))?.id || '', originalTaskId: latest?.id,
+                originalPath: group.file.path, applied: [], skipped: diffs.length && !open.length ? ['body'] : [] };
         }
         return anchor.content.noteDraft;
     }

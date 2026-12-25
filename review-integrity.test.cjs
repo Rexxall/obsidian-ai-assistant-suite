@@ -185,3 +185,19 @@ test('regenerating a custom action runs that action on the same selection, not t
  assert.equal(f.v.tasks.at(-1).content.proposedContent,'PRIVATE\n$& new\n');f.app.workspace.activeEditor=null;f.a.text='PRIVATE more\npick me\n';f.draft().stale=true;
  await f.panel().button('按现在的原文重新生成').onclick();assert.deepEqual(f.sent,['MINE pick me','MINE pick me']);
 });
+
+// ---- earlier rounds ----
+test('text turned down in one round is not written by accepting a later round',async()=>{
+ const f=fixture('old text\n');f.answers.push('ai text','{"mover_suggestions":["MyFolder"]}');await f.p.runOneClickSmartProcess(f.a,{structurizer:true});
+ f.panel('body').button('这块不要').onclick();await f.p.runOneClickSmartProcess(f.a,{mover:true});
+ assert.deepEqual([...f.v.acceptAllPlan(f.group(),f.draft()).accept],['folder']);await f.accept();assert.equal(f.a.path,'MyFolder/A.md');assert.equal(f.a.text,'old text\n');
+});
+test('text turned down stays down after a failed run, and can still be restored by hand',async()=>{
+ const f=fixture('old text\n');f.answers.push('ai text',down());await f.p.runAiStructurizer(true,f.a);f.panel('body').button('这块不要').onclick();await f.p.runAiFurigana(true,f.a);
+ assert.deepEqual([...f.v.acceptAllPlan(f.group(),f.draft()).accept],[]);
+ f.panel().button('恢复').onclick();await f.accept();assert.equal(f.a.text,'ai text');
+});
+test('one run with text and suggestions is still reviewed together',async()=>{
+ const f=fixture('old text\n');f.answers.push('ai text','{"mover_suggestions":["MyFolder"]}');await f.p.runOneClickSmartProcess(f.a,{structurizer:true,mover:true});
+ assert.deepEqual([...f.v.acceptAllPlan(f.group(),f.draft()).accept].sort(),['body','folder']);await f.accept();assert.equal(f.a.text,'ai text');
+});
