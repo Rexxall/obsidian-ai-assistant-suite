@@ -5,6 +5,8 @@ import type { AiSlot, HttpRequest, ModelCacheData } from './vendor/rex-ai-kit/in
 import { at, list, num, str } from './vendor/rex-ai-kit/json';
 import { AiClient, ModelCache, getProvider, migrateKey, nodeCliRunner, requestUrlTransport } from './vendor/rex-ai-kit/index';
 import * as mergeDraft from './merge-draft';
+import { matchChanges } from './review-hunks';
+import type { ChangedRange } from './review-hunks';
 import * as promptVersions from './prompt-versions';
 import type { MergeResult, PromptKey, PromptState } from './prompt-versions';
 import { SHIPPED_PROMPT_DEFAULTS } from './prompt-defaults-shipped';
@@ -1370,15 +1372,15 @@ class AiAssistantSuite extends Plugin {
         const matrix = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
         for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
             matrix[i][j] = a[i] === b[j] ? matrix[i + 1][j + 1] + 1 : Math.max(matrix[i + 1][j], matrix[i][j + 1]);
-        const hunks: ReviewHunk[] = []; let i = 0, j = 0, hunk: Omit<ReviewHunk, 'id'> & { id?: number } | null = null;
-        const flush = () => { if (hunk) { hunk.id = hunks.length; hunks.push(hunk as ReviewHunk); hunk = null; } };
+        const diff: ChangedRange[] = []; let i = 0, j = 0, open: ChangedRange | null = null;
         while (i < a.length || j < b.length) {
-            if (i < a.length && j < b.length && a[i] === b[j]) { flush(); i++; j++; continue; }
-            if (!hunk) hunk = { start: i, end: i, before: '', after: '' };
-            if (j < b.length && (i === a.length || matrix[i][j + 1] > matrix[i + 1][j])) hunk.after += b[j++];
-            else { hunk.before += a[i++]; hunk.end = i; }
+            if (i < a.length && j < b.length && a[i] === b[j]) { open = null; i++; j++; continue; }
+            if (!open) diff.push(open = { start: i, end: i, from: j, to: j });
+            if (j < b.length && (i === a.length || matrix[i][j + 1] > matrix[i + 1][j])) open.to = ++j;
+            else open.end = ++i;
         }
-        flush(); return hunks;
+        // Lines only say where the texts differ; which text became which is decided by content.
+        return matchChanges(a, b, diff).map((r, id) => ({ id, start: r.start, end: r.end, before: a.slice(r.start, r.end).join(''), after: b.slice(r.from, r.to).join('') }));
     }
 
     composeReviewContent(original: string, hunks: ReviewHunk[], selected: number[]): string {
