@@ -2,7 +2,7 @@ import { apiVersion, Platform, Plugin, Notice, parseYaml, stringifyYaml, request
 import type { TAbstractFile, TFile, TFolder } from 'obsidian';
 import type { ApiConfig, AssistantSession, CustomAction, FolderSuggestion, HistoryItem, NoteDraft, NoteGroup, NoteMeta, NoteParts, NoteSuggestions, NotebookStats, OneClickActions, PickedText, RetryInfo, ReviewHunk, RollbackSnapshot, Settings, StoredSettings, StyleProposal, TagSuggestion, Task, TaskContent } from './types';
 import type { AiSlot, HttpRequest, ModelCacheData } from './vendor/rex-ai-kit/index';
-import { at, list, num, str } from './vendor/rex-ai-kit/json';
+import { at, list, str } from './vendor/rex-ai-kit/json';
 import { AiClient, ModelCache, getProvider, migrateKey, nodeCliRunner, requestUrlTransport } from './vendor/rex-ai-kit/index';
 import * as mergeDraft from './merge-draft';
 import { matchChanges } from './review-hunks';
@@ -10,7 +10,7 @@ import type { ChangedRange } from './review-hunks';
 import * as promptVersions from './prompt-versions';
 import type { MergeResult, PromptKey, PromptState } from './prompt-versions';
 import { SHIPPED_PROMPT_DEFAULTS } from './prompt-defaults-shipped';
-import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAULT_SETTINGS, FIRST_RUN_ORDER, GlassModal, PLUGIN_SECRET_PREFIX, PROMPT_DEFAULTS, REDACTED_API_KEY, SETTINGS_KINDS, aiLang, classifyApiError, connectionChecks, defaultModelOf, describeApiProblem, hostOf, dropEchoedRules, fillPrompt, trimBlankLines, withoutFurigana, isChineseInterface, destinationHost, onlyFuriganaAdded, loopbackEndpoint, onThisDevice, providerLabel, providerOf, readLegacyKey, sharedSecretNameFor, slotFromLegacyConfig, slotOf, tr } from './shared';
+import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAULT_SETTINGS, FIRST_RUN_ORDER, GlassModal, PLUGIN_SECRET_PREFIX, PROMPT_DEFAULTS, REDACTED_API_KEY, SETTINGS_KINDS, aiLang, classifyApiError, connectionChecks, defaultModelOf, describeApiProblem, hostOf, dropEchoedRules, fillPrompt, trimBlankLines, withoutFurigana, isChineseInterface, destinationHost, onlyFuriganaAdded, propertiesEnd, loopbackEndpoint, onThisDevice, providerLabel, providerOf, readLegacyKey, sharedSecretNameFor, slotFromLegacyConfig, slotOf, tr } from './shared';
 import { AssistantNotePreview, AssistantView } from './views';
 import { BatchFileSelectionModal, MERGE_BLOCKERS, MergeDraftModal, MergeNotePicker, mergeLabels } from './modals';
 import { AiAssistantSettingTab } from './settings-tab';
@@ -40,7 +40,6 @@ const asFile = (f: TAbstractFile | null): TFile | null => f as TFile | null;
 const asText = (value: unknown): string => String(value);
 
 /** `frontmatter.position.end.offset` from the metadata cache: where the frontmatter text ends. */
-const frontmatterEnd = (fm: unknown): number | undefined => num(at(fm, 'position', 'end', 'offset'));
 
 /**
  * Frontmatter as the plugin reads it. Obsidian types every value as `any`; the fields read as
@@ -2008,27 +2007,10 @@ class AiAssistantSuite extends Plugin {
                 selectionEndOffset = activeEditor.posToOffset(activeEditor.getCursor('to'));
             }
         } else {
-            const fileCache = app.metadataCache.getFileCache(currentFile);
-
-            let fmFoundByAPI = false;
-            if (fileCache && fileCache.frontmatter && frontmatterEnd(fileCache.frontmatter)) {
-                const fmEndOffset = frontmatterEnd(fileCache.frontmatter)!;
-                originalFrontmatter = originalFullContent.substring(0, fmEndOffset);
-                contentToProcess = originalFullContent.substring(fmEndOffset);
-                fmFoundByAPI = true;
-            }
-
-            if (!fmFoundByAPI && originalFullContent.trim().startsWith('---')) {
-                const match = originalFullContent.match(/^(---[\s\S]*?---\s*)/);
-                if (match) {
-                    originalFrontmatter = match[1];
-                    contentToProcess = originalFullContent.substring(originalFrontmatter.length);
-                } else {
-                    contentToProcess = originalFullContent;
-                }
-            } else if (!fmFoundByAPI) {
-                contentToProcess = originalFullContent;
-            }
+            // The blank lines under the properties stay with them, as they are.
+            const end = propertiesEnd(originalFullContent);
+            originalFrontmatter = end ? originalFullContent.slice(0, end) + /^(?:[ \t]*\r?\n)*/.exec(originalFullContent.slice(end))![0] : '';
+            contentToProcess = originalFullContent.slice(originalFrontmatter.length);
         }
 
         if (!contentToProcess || contentToProcess.trim() === "") {
@@ -2143,27 +2125,10 @@ class AiAssistantSuite extends Plugin {
                 selectionEndOffset = activeEditor.posToOffset(activeEditor.getCursor('to'));
             }
         } else {
-            const fileCache = app.metadataCache.getFileCache(currentFile);
-
-            let fmFoundByAPI = false;
-            if (fileCache && fileCache.frontmatter && frontmatterEnd(fileCache.frontmatter)) {
-                const fmEndOffset = frontmatterEnd(fileCache.frontmatter)!;
-                originalFrontmatter = originalFullContent.substring(0, fmEndOffset);
-                contentToProcess = originalFullContent.substring(fmEndOffset);
-                fmFoundByAPI = true;
-            }
-
-            if (!fmFoundByAPI && originalFullContent.trim().startsWith('---')) {
-                const match = originalFullContent.match(/^(---[\s\S]*?---\s*)/);
-                if (match) {
-                    originalFrontmatter = match[1];
-                    contentToProcess = originalFullContent.substring(originalFrontmatter.length);
-                } else {
-                    contentToProcess = originalFullContent;
-                }
-            } else if (!fmFoundByAPI) {
-                contentToProcess = originalFullContent;
-            }
+            // The blank lines under the properties stay with them, as they are.
+            const end = propertiesEnd(originalFullContent);
+            originalFrontmatter = end ? originalFullContent.slice(0, end) + /^(?:[ \t]*\r?\n)*/.exec(originalFullContent.slice(end))![0] : '';
+            contentToProcess = originalFullContent.slice(originalFrontmatter.length);
         }
 
         if (!contentToProcess || contentToProcess.trim() === "") {
@@ -2294,8 +2259,8 @@ class AiAssistantSuite extends Plugin {
             const fileText = await app.vault.read(currentFile);
             const fileCache = app.metadataCache.getFileCache(currentFile);
             let content = fileText;
-            if (fileCache && fileCache.frontmatter && at(fileCache.frontmatter, 'position')) {
-                content = fileText.substring(frontmatterEnd(fileCache.frontmatter)!).trim();
+            if (fileCache?.frontmatter) {
+                content = fileText.slice(propertiesEnd(fileText)).trim();
             }
             if (!content) {
                 throw new Error(tr("笔记内容为空。", 'The note is empty.'));
@@ -2503,8 +2468,8 @@ class AiAssistantSuite extends Plugin {
             const hasExistingSummary = existingFrontmatter.summary && existingFrontmatter.summary.trim();
             const hasExistingTldr = existingFrontmatter.tldr && existingFrontmatter.tldr.trim();
 
-            if (fileCache && fileCache.frontmatter && at(fileCache.frontmatter, 'position')) {
-                content = fileText.substring(frontmatterEnd(fileCache.frontmatter)!).trim();
+            if (fileCache?.frontmatter) {
+                content = fileText.slice(propertiesEnd(fileText)).trim();
             }
 
             const editor = !targetFile ? app.workspace.activeEditor?.editor : null;
@@ -2686,8 +2651,8 @@ class AiAssistantSuite extends Plugin {
             const hasExistingSummary = existingFrontmatter.summary && existingFrontmatter.summary.trim();
             const hasExistingTldr = existingFrontmatter.tldr && existingFrontmatter.tldr.trim();
 
-            if (fileCache && fileCache.frontmatter && at(fileCache.frontmatter, 'position')) {
-                contentToProcess = contentToProcess.substring(frontmatterEnd(fileCache.frontmatter)!).trim();
+            if (fileCache?.frontmatter) {
+                contentToProcess = contentToProcess.slice(propertiesEnd(contentToProcess)).trim();
             }
             if (!contentToProcess) throw new Error(tr("笔记内容为空。", 'The note is empty.'));
 

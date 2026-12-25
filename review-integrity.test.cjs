@@ -218,3 +218,11 @@ test('undo last change takes back the note that was changed last',async()=>{
  await f.p.rollbackLastChange();assert.equal(b.text,'bbb\nadded\n');assert.equal(f.a.path,'A.md');assert.equal(f.a.text,'aaa\n');
  await f.p.rollbackLastChange();assert.equal(b.text,'bbb\n','the older change is next');
 });
+
+// ---- where properties end, and which files ----
+test('properties are kept whole and are not sent as text, also with --- inside a value',async()=>{
+ const head='---\nterm: 2026---2027\nowner: me\n---\n';
+ for(const run of ['runAiStructurizer','runAiFurigana']){const f=fixture(head+'\nbody\n');f.answers.push('body');await f.p[run](true,f.a);assert.doesNotMatch(f.sent[0],/owner/,run);assert.ok(f.v.tasks[0].content.proposedContent.startsWith(head+'\nbody'),run);}
+ for(const [run,answer] of [['runAiMeta','{"title":"t"}'],['runAiMover','{"suggestions":["MyFolder"]}']]){const f=fixture(head+'\nbody\n');f.answers.push(answer);await f.p[run](f.a);assert.equal(f.sent.length>0,true,run);assert.doesNotMatch(f.sent[0],/owner/,run);assert.match(f.sent[0],/body/,run);}
+ const f=fixture(head+'\nbody\n');f.answers.push('{}');await f.p.runOneClickSmartProcess(f.a,{meta:true});assert.doesNotMatch(f.sent[0],/owner/);
+});

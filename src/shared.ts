@@ -662,6 +662,11 @@ export function fillPrompt(template: string, values: Record<string, string>, onc
     });
 }
 
+/** Where the text of a note starts: after its properties, or 0 without them. Only a line of its own ends them, not --- in a value. */
+export function propertiesEnd(text: string): number {
+    return /^---[ \t]*\r?\n(?:[\s\S]*?\r?\n)??(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(text)?.[0].length ?? 0;
+}
+
 // Models sometimes echo the --- lines the prompt put around the note. When the note itself does
 // not start (or end) with one, they are dropped, or they would turn the body into properties.
 export function dropEchoedRules(original: string, output: string): string {
