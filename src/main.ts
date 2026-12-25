@@ -33,6 +33,8 @@ const errorOf = (error: unknown): ErrorLike | null | undefined => error as Error
 /** Folders have `children`, notes do not: the test this plugin has always used. */
 const isFolder = (f: TAbstractFile | null | undefined): f is TFolder => !!f && 'children' in f && !!f.children;
 const isNote = (f: TAbstractFile | null | undefined): f is TFile => !!f && 'extension' in f && f.extension === 'md';
+const isNotePath = (f: { path: string }): boolean => /\.md$/i.test(f.path);
+const notNoteMessage = () => tr('当前打开的不是 Markdown 笔记，没有发送，也没有改动。', 'The open file is not a Markdown note. Nothing was sent or changed.');
 // A path the plugin stored or got from the vault; reading a folder throws in Obsidian, as it always did.
 const asFile = (f: TAbstractFile | null): TFile | null => f as TFile | null;
 
@@ -1985,6 +1987,10 @@ class AiAssistantSuite extends Plugin {
             new Notice(tr("没有活动的笔记文件。", 'No active note.'));
             return;
         }
+        if (!isNotePath(currentFile)) {
+            new Notice(notNoteMessage());
+            return;
+        }
 
         let contentToProcess = "";
         // Only use activeEditor if we are in interactive mode (no targetFile) AND we want to check for selection
@@ -2102,6 +2108,10 @@ class AiAssistantSuite extends Plugin {
         const currentFile = targetFile || app.workspace.getActiveFile();
         if (!currentFile) {
             new Notice(tr("没有活动的笔记文件。", 'No active note.'));
+            return;
+        }
+        if (!isNotePath(currentFile)) {
+            new Notice(notNoteMessage());
             return;
         }
 
@@ -2238,6 +2248,10 @@ class AiAssistantSuite extends Plugin {
             new Notice(tr("没有活动的笔记文件。", 'No active note.'));
             return;
         }
+        if (!isNotePath(currentFile)) {
+            new Notice(notNoteMessage());
+            return;
+        }
         const hasEnabledConfig = this.settings.apiConfigs && this.settings.apiConfigs.some(c => c.enabled !== false && this.isConfigUsable(c));
         if (!hasEnabledConfig) {
             new Notice(tr('请先在插件设置里添加并启用至少一个 AI 配置。', 'Add and enable at least one AI configuration in plugin settings first.'));
@@ -2315,6 +2329,10 @@ class AiAssistantSuite extends Plugin {
 
         if (!currentFile) {
             new Notice(tr("没有活动的笔记文件。", 'No active note.'));
+            return;
+        }
+        if (!isNotePath(currentFile)) {
+            new Notice(notNoteMessage());
             return;
         }
         const hasEnabledConfig = this.settings.apiConfigs && this.settings.apiConfigs.some(c => c.enabled !== false && this.isConfigUsable(c));
@@ -2451,6 +2469,10 @@ class AiAssistantSuite extends Plugin {
             new Notice(tr("没有活动的笔记文件。", 'No active note.'));
             return;
         }
+        if (!isNotePath(currentFile)) {
+            new Notice(notNoteMessage());
+            return;
+        }
         const hasEnabledConfig = this.settings.apiConfigs && this.settings.apiConfigs.some(c => c.enabled !== false && this.isConfigUsable(c));
         if (!hasEnabledConfig) {
             new Notice(tr('请先在插件设置里添加并启用至少一个 AI 配置。', 'Add and enable at least one AI configuration in plugin settings first.'));
@@ -2582,6 +2604,10 @@ class AiAssistantSuite extends Plugin {
 
         if (!currentFile) {
             new Notice(tr("没有活动的笔记文件。", 'No active note.'));
+            return;
+        }
+        if (!isNotePath(currentFile)) {
+            new Notice(notNoteMessage());
             return;
         }
         const hasEnabledConfig = this.settings.apiConfigs && this.settings.apiConfigs.some(c => c.enabled !== false && this.isConfigUsable(c));
@@ -3419,6 +3445,11 @@ Make sure the JSON is valid.`) + this.vaultRulesBlock(true) + this.languageHintB
             new Notice(tr("没有活动的笔记文件。", 'No active note.'));
             return;
         }
+        // Selected text can come from anywhere; the whole file is only read when it is a note.
+        if (!isNotePath(currentFile) && !this.app.workspace.activeEditor?.editor?.getSelection()?.trim()) {
+            new Notice(notNoteMessage());
+            return;
+        }
 
         let progressNotice = new Notice(tr(`正在执行${this.getActionName(action)}...`, `Running ${this.getActionName(action)}…`), 0);
 
@@ -3673,6 +3704,9 @@ ${content}`)
 
         try {
             const context = await this.getCurrentActionContext(targetFile, repeat.selection);
+            // A canvas or another file type has no note text: sending it leaks its data, and writing to it breaks it.
+            const usesWholeFile = !String(action.prompt || '').trim() || String(action.prompt).includes('{{content}}');
+            if (!isNotePath(context.file) && (usesWholeFile || ['append', 'diff'].includes(action.outputMode || ''))) throw new Error(notNoteMessage());
             const prompt = this.renderCustomPrompt(action.prompt, context);
             if (!prompt.trim()) {
                 throw new Error(tr('自定义 Action 的 Prompt 为空。', 'The custom action prompt is empty.'));

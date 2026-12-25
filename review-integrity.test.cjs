@@ -226,3 +226,11 @@ test('properties are kept whole and are not sent as text, also with --- inside a
  for(const [run,answer] of [['runAiMeta','{"title":"t"}'],['runAiMover','{"suggestions":["MyFolder"]}']]){const f=fixture(head+'\nbody\n');f.answers.push(answer);await f.p[run](f.a);assert.equal(f.sent.length>0,true,run);assert.doesNotMatch(f.sent[0],/owner/,run);assert.match(f.sent[0],/body/,run);}
  const f=fixture(head+'\nbody\n');f.answers.push('{}');await f.p.runOneClickSmartProcess(f.a,{meta:true});assert.doesNotMatch(f.sent[0],/owner/);
 });
+// ---- which files ----
+test('actions refuse a file that is not a Markdown note: nothing is sent, nothing is written',async()=>{
+ const json='{"nodes":[],"edges":[]}';
+ for(const run of ['runAiStructurizer','runAiFurigana','runAiMeta','runAiTagger','runAiMover','runOneClickSmartProcess',p=>p.runSmartAction('summarize'),p=>p.runCustomAction('t')]){
+  const f=fixture(json,{path:'Board.canvas'});f.p.settings.customActions=[{id:'t',name:'t',outputMode:'append',prompt:'{{content}}'}];f.answers.push('x');
+  await (typeof run==='string'?f.p[run]():run(f.p));assert.equal(f.sent.length,0,String(run));assert.equal(f.a.text,json);assert.ok(f.notices.length,String(run));
+ }
+});
