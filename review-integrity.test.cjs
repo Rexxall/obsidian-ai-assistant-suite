@@ -241,3 +241,9 @@ test('a custom action changed while it runs still ends the way it started: with 
  f.answers.push(()=>{action.outputMode='append';return 'new';});await f.p.runCustomAction('t');
  assert.equal(f.a.text,'mine\n');assert.equal(f.v.tasks.at(-1).type,'diff-preview');
 });
+test('suggestions nobody asked for are left out, so accepting everything cannot write them',async()=>{
+ const f=fixture('body\n');f.p.settings.metaRenameDefault=true;
+ f.answers.push('{"tags":["a/b"],"meta":{"title":"Other name","summary":"s"},"mover_suggestions":["MyFolder"]}');
+ await f.p.runOneClickSmartProcess(f.a,{tagger:true});await f.accept();
+ assert.equal(f.a.path,'A.md');assert.doesNotMatch(f.a.text,/title|summary/);assert.match(f.a.text,/a\/b/);
+});

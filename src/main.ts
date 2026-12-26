@@ -1850,6 +1850,9 @@ class AiAssistantSuite extends Plugin {
             new Notice(tr(`开始批量处理：${send.notes} 篇，约 ${send.size}，发给「${firstDestination.name}」${firstDestination.local ? '（本地模型）' : ''}${send.destinations.length > 1 ? `，失败时依次改用其余 ${send.destinations.length - 1} 个配置` : ''}。`, `Starting batch: ${send.notes} notes, about ${send.size}, to "${firstDestination.name}"${firstDestination.local ? ' (local model)' : ''}${send.destinations.length > 1 ? `, then the other ${send.destinations.length - 1} configurations if it fails` : ''}.`), 8000);
         }
 
+        // Every note gets the steps chosen when the batch started, whatever settings say later.
+        const actions = { ...this.settings.oneClickProcessActions };
+
         // 设置中断标志
         this.batchProcessInterrupted = false;
 
@@ -1909,7 +1912,7 @@ class AiAssistantSuite extends Plugin {
                 // 运行一键处理
                 const beforeIds=new Set(this.view!.tasks.map(t=>t.id));
                 // 中断也在这篇的步骤之间生效：已发出的那一步等它回来，后面的步骤不再发
-                await this.runOneClickSmartProcess(file, null, () => this.batchProcessInterrupted);
+                await this.runOneClickSmartProcess(file, actions, () => this.batchProcessInterrupted);
                 const failed=this.view!.tasks.some(t=>!beforeIds.has(t.id)&&t.type==='error'&&t.content?.file===file);
                 if(this.lastCancelled===file.path)partialCount++;else if(failed)errorCount++;else processedCount++;
 
@@ -2776,7 +2779,8 @@ ${contextForPrompt}${this.vaultRulesBlock()}${this.languageHintBlock(contentToPr
 
             // --- 3. Process Tagger results if present (incl. translation) ---
             let tagSuggestions: TagSuggestion[] = [];
-            const aiTags = at(parsedContent, 'tags');
+            // Only what was asked for: a model may add parts on its own, and accepting everything would write them.
+            const aiTags = oneClickProcessActions.tagger ? at(parsedContent, 'tags') : null;
             if (aiTags) {
                 // Processing similar to runAiTagger...
                 const rawAiTags = Array.isArray(aiTags) ? (aiTags as unknown[]).map(String) : asText(aiTags).split(/[,，]/);
@@ -2824,7 +2828,7 @@ ${contextForPrompt}${this.vaultRulesBlock()}${this.languageHintBlock(contentToPr
                 tagSuggestions = processedTags.map(tag => ({ display: tag, final: tag, is_new: !existingTags.includes(tag) }));
             }
 
-            const moverSuggestions = at(parsedContent, 'mover_suggestions') ? this.refineFolderSuggestions(at(parsedContent, 'mover_suggestions')) : [];
+            const moverSuggestions = oneClickProcessActions.mover && at(parsedContent, 'mover_suggestions') ? this.refineFolderSuggestions(at(parsedContent, 'mover_suggestions')) : [];
 
             // --- 4. Display results in sidebar ---
             await this.activateView();
@@ -2840,7 +2844,7 @@ ${contextForPrompt}${this.vaultRulesBlock()}${this.languageHintBlock(contentToPr
                     suggestions: {
                         // The AI's own object, with title, summary and one-liner filled in above. Anything else
                         // (a string, a list) is not a title to offer, so the section stays hidden.
-                        meta: isRecord(at(parsedContent, 'meta')) ? at(parsedContent, 'meta') as NoteMeta : undefined,
+                        meta: oneClickProcessActions.meta && isRecord(at(parsedContent, 'meta')) ? at(parsedContent, 'meta') as NoteMeta : undefined,
                         tags: tagSuggestions.length > 0 ? tagSuggestions : null,
                         mover: moverSuggestions.length ? moverSuggestions : null,
                     },

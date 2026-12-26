@@ -9,7 +9,7 @@ test('stopping a batch skips the remaining notes, keeps finished suggestions and
  const module={exports:{}};class Notice{setMessage(){} hide(){}}
  vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports={View:AssistantView,Plugin:module.exports};',{window:{setTimeout:f=>setTimeout(f,0),clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,require:()=>({...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),Notice})});
  const {View,Plugin}=module.exports;
- const p=new Plugin();const v=Object.create(View.prototype);v.tasks=[];v.plugin=p;v.render=()=>{};
+ const p=new Plugin();p.settings={oneClickProcessActions:{tagger:true}};const v=Object.create(View.prototype);v.tasks=[];v.plugin=p;v.render=()=>{};
  p.view=v;p.refreshAssistantViews=()=>{};p.activateView=async()=>{};p.hasUsableConfig=()=>true;p.describeBatchSend=()=>({notes:3,bytes:0,size:'1 KB',destinations:[]});
  const files=['a','b','c'].map(n=>({basename:n,path:n+'.md',extension:'md'}));
  const processed=[];
@@ -41,7 +41,7 @@ test('a new batch starts with the stop flag cleared',async()=>{
  const module={exports:{}};class Notice{setMessage(){} hide(){}}
  vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports={View:AssistantView,Plugin:module.exports};',{window:{setTimeout:f=>setTimeout(f,0),clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,require:()=>({...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),Notice})});
  const {View,Plugin}=module.exports;
- const p=new Plugin();const v=Object.create(View.prototype);v.tasks=[];v.plugin=p;v.render=()=>{};
+ const p=new Plugin();p.settings={oneClickProcessActions:{tagger:true}};const v=Object.create(View.prototype);v.tasks=[];v.plugin=p;v.render=()=>{};
  p.view=v;p.refreshAssistantViews=()=>{};p.activateView=async()=>{};p.hasUsableConfig=()=>true;p.describeBatchSend=()=>({notes:2,bytes:0,size:'1 KB',destinations:[]});
  p.batchProcessInterrupted=true;const processed=[];p.runOneClickSmartProcess=async f=>{processed.push(f.basename);};
  await p.runBatchProcess([{basename:'a',path:'a.md'},{basename:'b',path:'b.md'}]);
