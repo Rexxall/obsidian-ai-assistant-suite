@@ -164,21 +164,6 @@
 .ap-switch:checked::after { transform: translateX(16px); }
 .ap-switch:checked:active::after { transform: translateX(10px); }
 .ap-switch:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: 2px; }
-/* Obsidian's own toggle, same look */
-/* Toggle size goes through Obsidian's own variables, so its geometry centres the thumb in every state. */
-.ap {
-  --toggle-width: 40px; --toggle-thumb-width: 20px; --toggle-thumb-height: 20px; --toggle-border-width: 2px;
-  --toggle-s-width: 40px; --toggle-s-thumb-width: 20px; --toggle-s-thumb-height: 20px; --toggle-s-border-width: 2px;
-  --toggle-radius: 999px; --toggle-thumb-radius: 999px;
-}
-.ap .checkbox-container { width: 40px; height: 24px; border-radius: var(--ap-r-pill); background: var(--ap-fill-strong); box-shadow: none; }
-.ap .checkbox-container.is-enabled { background: var(--ap-accent); }
-/* On release the thumb turns round again (0.1s) before it slides; the slide waits for that. */
-.ap .checkbox-container::after { border-radius: var(--ap-r-pill); box-shadow: 0 1px 3px rgb(0 0 0 / 0.22); transition: width 0.1s ease-out, height 0.1s ease-out, margin-top 0.1s ease-out, left 0.1s ease-out, opacity 0.1s ease-out, transform var(--ap-base) var(--ap-ease-spring) 0.1s; }
-/* Pressed: the thumb stretches sideways and keeps its 2px inset, as on iOS, instead of Obsidian's bulge past the track. */
-.ap .checkbox-container:not(.is-disabled):active::after,
-.ap .setting-group.mod-list .checkbox-container:not(.is-disabled):active::after { width: calc(var(--toggle-s-thumb-width) + 6px); height: var(--toggle-s-thumb-height); margin-top: var(--toggle-s-border-width); }
-.ap .checkbox-container.is-enabled:not(.is-disabled):active::after { left: -6px; }
 
 /* ---------- Segmented control: capsule track, glass thumb ---------- */
 .ap-seg {
@@ -2483,6 +2468,37 @@ button.ai-assistant-tag-chip:not(.clickable-icon):active {
 .assistant-review-modal .assistant-review-after { background:var(--background-secondary); }
 
 /* Settings: a quiet reading surface with four focused destinations. */
+/* ---------- Obsidian's own toggle, in the kit's look ----------
+   Toggles appear only in this plugin's settings. The knob's place is set here in full: Obsidian has moved
+   it with transform, then with translate, and other plugins that share the .ap class add offsets of their
+   own, which push the knob off the track. */
+.assistant-settings-morning .checkbox-container { --aas-knob-width: 20px; --aas-knob-left: 0px; --aas-knob-x: 2px; }
+.assistant-settings-morning .checkbox-container.is-enabled { --aas-knob-x: 18px; }
+/* Pressed: the knob stretches to a 26px capsule inside the track and keeps its 2px margin; it grows away
+   from the end it rests on. Released, it turns round first, then slides. */
+.assistant-settings-morning .checkbox-container:not(.is-disabled):active { --aas-knob-width: 26px; }
+.assistant-settings-morning .checkbox-container.is-enabled:not(.is-disabled):active { --aas-knob-left: -6px; }
+.assistant-settings-morning.ap.ap .checkbox-container.checkbox-container { width: 40px; height: 24px; border-radius: var(--ap-r-pill); background: var(--ap-fill-strong); box-shadow: none; }
+.assistant-settings-morning.ap.ap .checkbox-container.checkbox-container.is-enabled { background: var(--ap-accent); }
+/* Repeated classes outrank the list-group and pressed rules of Obsidian and of those plugins. */
+:root .assistant-settings-morning.assistant-settings-morning.ap.ap.ap .checkbox-container.checkbox-container.checkbox-container::after {
+  inset: 0 auto 0 var(--aas-knob-left);
+  width: var(--aas-knob-width);
+  height: 20px;
+  margin: auto 0;
+  border-radius: var(--ap-r-pill);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
+  opacity: 1;
+  scale: none;
+  transform: none;
+  translate: var(--aas-knob-x);
+  transition: width 0.1s ease-out, left 0.1s ease-out, translate var(--ap-base) var(--ap-ease-spring) 0.1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-settings-morning .checkbox-container.checkbox-container:not(.is-disabled):active { --aas-knob-width: 20px; --aas-knob-left: 0px; }
+  :root .assistant-settings-morning.assistant-settings-morning.ap.ap.ap .checkbox-container.checkbox-container.checkbox-container::after { transition: none; }
+}
+
 .assistant-settings-morning { max-width: 920px; margin: 0 auto; }
 
 .assistant-settings-morning [hidden] { display: none; }
