@@ -343,9 +343,8 @@ export class AdvancedFileSelectionModal extends GlassModal {
                     option.hide();
                 }
             });
-
-            // 同时触发筛选
-            this.applySingleFilter(type, inputElement.value);
+            // The bar's own listener does the filtering. This one outlives a change of filter type, so filtering here
+            // would put the old type's results back.
         });
 
         // 输入框聚焦时显示下拉选择器
@@ -640,7 +639,7 @@ export class AdvancedFileSelectionModal extends GlassModal {
 
         // 文件夹筛选
         if (this.filters.folder) {
-            const folderPattern = this.filters.folder.replace(/\*/g, '.*').replace(/\?/g, '.');
+            const folderPattern = this.filters.folder.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
             const folderRegex = new RegExp(folderPattern, 'i');
             filtered = filtered.filter(file => {
                 const folderPath = file.parent?.path || '/';
