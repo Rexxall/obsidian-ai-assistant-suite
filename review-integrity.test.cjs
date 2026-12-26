@@ -241,6 +241,20 @@ test('a custom action changed while it runs still ends the way it started: with 
  f.answers.push(()=>{action.outputMode='append';return 'new';});await f.p.runCustomAction('t');
  assert.equal(f.a.text,'mine\n');assert.equal(f.v.tasks.at(-1).type,'diff-preview');
 });
+test('closing the sidebar during a custom action does not report a saved result as failed',async()=>{
+ for(const mode of ['append','new-note','sidebar']){
+  const f=fixture('mine\n'),made=[];f.app.vault.create=async(k,t)=>{made.push(t);return f.file(k,t);};
+  f.p.settings.customActions=[{id:'t',name:'t',outputMode:mode,prompt:'{{content}}'}];
+  f.answers.push(()=>{f.p.view=null;return 'new';});await f.p.runCustomAction('t');
+  assert.ok(!f.notices.some(n=>/失败/.test(n)),mode);assert.equal(f.p.assistantSession.tasks.length,1);
+  const card=f.p.assistantSession.tasks[0];assert.equal(card.status,'displaying');assert.notEqual(card.type,'error');
+  if(mode==='append')assert.equal(f.a.text,'mine\n\nnew\n');if(mode==='new-note')assert.deepEqual(made,['new\n']);if(mode==='sidebar')assert.equal(card.content.result,'new');
+ }
+});
+test('closing the sidebar while a change is written does not report it as failed',async()=>{
+ const f=fixture('mine\n');const id=await f.suggest('new\n');const write=f.app.vault.process;f.app.vault.process=async(...a)=>{await write(...a);f.p.view=null;};
+ await f.p.applyDiffPreview(id);assert.equal(f.a.text,'new\n');assert.ok(!f.notices.some(n=>/失败/.test(n)));
+});
 test('suggestions nobody asked for are left out, so accepting everything cannot write them',async()=>{
  const f=fixture('body\n');f.p.settings.metaRenameDefault=true;
  f.answers.push('{"tags":["a/b"],"meta":{"title":"Other name","summary":"s"},"mover_suggestions":["MyFolder"]}');

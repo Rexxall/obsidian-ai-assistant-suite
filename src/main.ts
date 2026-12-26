@@ -1673,6 +1673,27 @@ class AiAssistantSuite extends Plugin {
         } catch (error) { new Notice(tr(`无法撤回：${errorOf(error)!.message}`, `Cannot undo: ${errorOf(error)!.message}`), 6000); }
     }
 
+    // The cards belong to the session, not to the sidebar: a run goes on, and its card stays right, while the sidebar is closed.
+    sessionTasks(): Task[] {
+        return this.view?.tasks || this.assistantSession?.tasks || [];
+    }
+
+    addTask(task: Task): void {
+        if (this.view) this.view.addTask(task);
+        else this.assistantSession?.tasks.push(task);
+    }
+
+    updateTask(taskId: string, newProps: Partial<Task>): void {
+        if (this.view) return this.view.updateTask(taskId, newProps);
+        const tasks = this.sessionTasks(), index = tasks.findIndex(t => t.id === taskId);
+        if (index >= 0) tasks[index] = { ...tasks[index], ...newProps };
+    }
+
+    removeTask(taskId: string): void {
+        if (this.view) this.view.removeTask(taskId);
+        else if (this.assistantSession) this.assistantSession.tasks = this.assistantSession.tasks.filter(t => t.id !== taskId);
+    }
+
     async createDiffPreviewTask({ taskId = null, file, action, title, originalContent, proposedContent, notebook = null, retry, round }: DiffPreviewInput): Promise<string> {
         await this.activateView();
         const id = taskId || `diff-${Date.now()}`;
@@ -1727,7 +1748,7 @@ class AiAssistantSuite extends Plugin {
             content.applied = true;
             content.reviewSnapshotId = snapshot?.id;
             this.addToHistory(file.basename, file.path, content.action || tr('AI 变更', 'AI change'), this.generateFileId(file));
-            this.view!.updateTask(taskId, {
+            this.updateTask(taskId, {
                 title: task.title || tr('变更预览', 'Change preview'),
                 content
             });
@@ -1878,10 +1899,10 @@ class AiAssistantSuite extends Plugin {
 
         // 中途停下的那一篇只做了一部分：不算成功，也不算失败
         let partialCount = 0;
-        const showStopped = () => this.view!.updateTask(taskId, {
+        const showStopped = () => this.updateTask(taskId, {
             title: tr('批量处理已中断', 'Batch stopped'),
             content: {
-                ...this.view!.getTask(taskId)!.content,
+                ...this.sessionTasks().find(t => t.id === taskId)?.content,
                 processedCount,
                 errorCount,
                 canInterrupt: false,
@@ -1897,9 +1918,9 @@ class AiAssistantSuite extends Plugin {
 
             try {
                 // 更新进度
-                this.view!.updateTask(taskId, {
+                this.updateTask(taskId, {
                     content: {
-                        ...this.view!.getTask(taskId)!.content,
+                        ...this.sessionTasks().find(t => t.id === taskId)?.content,
                         processedCount: processedCount + 1,
                         errorCount,
                         currentFile: file.basename
@@ -1910,10 +1931,10 @@ class AiAssistantSuite extends Plugin {
                 // await this.app.workspace.getLeaf().openFile(file); // 注释掉自动跳转功能
 
                 // 运行一键处理
-                const beforeIds=new Set(this.view!.tasks.map(t=>t.id));
+                const beforeIds=new Set(this.sessionTasks().map(t=>t.id));
                 // 中断也在这篇的步骤之间生效：已发出的那一步等它回来，后面的步骤不再发
                 await this.runOneClickSmartProcess(file, actions, () => this.batchProcessInterrupted);
-                const failed=this.view!.tasks.some(t=>!beforeIds.has(t.id)&&t.type==='error'&&t.content?.file===file);
+                const failed=this.sessionTasks().some(t=>!beforeIds.has(t.id)&&t.type==='error'&&t.content?.file===file);
                 if(this.lastCancelled===file.path)partialCount++;else if(failed)errorCount++;else processedCount++;
 
                 // 添加延迟以避免API限制；已经按了中断就不再等
@@ -1931,10 +1952,10 @@ class AiAssistantSuite extends Plugin {
             return;
         }
         // 完成处理
-        this.view!.updateTask(taskId, {
+        this.updateTask(taskId, {
             title: tr('批量处理完成', 'Batch finished'),
             content: {
-                ...this.view!.getTask(taskId)!.content,
+                ...this.sessionTasks().find(t => t.id === taskId)?.content,
                 processedCount,
                 errorCount,
                 canInterrupt: false,
@@ -2063,7 +2084,7 @@ class AiAssistantSuite extends Plugin {
                 label: tr('结构优化', 'Tidy structure'),
                 stream: true,
                 onStream: (_delta, accumulated) => {
-                    this.view?.updateTask(taskId, {
+                    this.updateTask(taskId, {
                         streamingContent: accumulated,
                         content: { file: currentFile, streamingContent: accumulated }
                     });
@@ -2102,11 +2123,11 @@ class AiAssistantSuite extends Plugin {
         } catch (error) {
             progressNotice?.hide();
             if (this.isCancellationError(error)) {
-                this.view?.removeTask(taskId);
+                this.removeTask(taskId);
                 return;
             }
             new Notice(tr(`处理失败：${this.failureText(error)}`, `Failed: ${this.failureText(error)}`), 0);
-            this.view?.updateTask(taskId, { status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error, origin) });
+            this.updateTask(taskId, { status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error, origin) });
             console.error("AI Structurizer Error:", error);
         }
     }
@@ -2184,7 +2205,7 @@ class AiAssistantSuite extends Plugin {
                 label: tr('假名标注', 'Furigana'),
                 stream: true,
                 onStream: (_delta, accumulated) => {
-                    this.view?.updateTask(taskId, {
+                    this.updateTask(taskId, {
                         streamingContent: accumulated,
                         content: { file: currentFile, streamingContent: accumulated }
                     });
@@ -2246,11 +2267,11 @@ class AiAssistantSuite extends Plugin {
         } catch (error) {
             progressNotice?.hide();
             if (this.isCancellationError(error)) {
-                this.view?.removeTask(taskId);
+                this.removeTask(taskId);
                 return;
             }
             new Notice(tr(`处理失败：${this.failureText(error)}`, `Failed: ${this.failureText(error)}`), 0);
-            this.view?.updateTask(taskId, { status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error, origin) });
+            this.updateTask(taskId, { status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error, origin) });
             console.error("AI Furigana Error:", error);
         }
     }
@@ -2460,14 +2481,14 @@ class AiAssistantSuite extends Plugin {
 
             progressNotice.hide();
 
-            this.view!.updateTask(taskId, {
+            this.updateTask(taskId, {
                 status: 'displaying',
                 content: { suggestions: tagsForPrompt, file: currentFile, completed: !!targetFile }
             });
 
         } catch (error) {
             progressNotice?.hide();
-            if (taskId) this.view!.removeTask(taskId);
+            if (taskId) this.removeTask(taskId);
             if (this.isCancellationError(error)) {
                 return;
             }
@@ -2861,7 +2882,7 @@ ${contextForPrompt}${this.vaultRulesBlock()}${this.languageHintBlock(contentToPr
                 return;
             }
             new Notice(tr(`整理失败：${this.failureText(error)}`, `Tidying failed: ${this.failureText(error)}`), 8000);
-            this.view?.addTask({ id: `error-${Date.now()}`, status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error, origin) });
+            this.addTask({ id: `error-${Date.now()}`, status: 'displaying', type: 'error', title: tr('这次处理未完成', 'This run did not finish'), content: this.errorContent(currentFile, error, origin) });
             console.error("One Click Process Error:", error);
         }
     }
@@ -3744,7 +3765,7 @@ ${content}`)
                 label: action.name || tr('自定义动作', 'Custom action'),
                 stream: true,
                 onStream: (_delta, accumulated) => {
-                    this.view?.updateTask(taskId, {
+                    this.updateTask(taskId, {
                         streamingContent: accumulated,
                         content: { file: context.file, streamingContent: accumulated }
                     });
@@ -3773,7 +3794,7 @@ ${content}`)
                 await this.applyContentChange(context.file, action.name || tr('自定义动作追加', 'Custom action append'), null,
                     current => `${current}${current.endsWith('\n') ? '\n' : '\n\n'}${result.trim()}\n`);
                 this.addToHistory(context.file.basename, context.file.path, action.name || tr('自定义动作', 'Custom action'), this.generateFileId(context.file));
-                this.view!.updateTask(taskId, {
+                this.updateTask(taskId, {
                     type: 'success',
                     status: 'displaying',
                     title: tr(`${action.name || '自定义动作'} 已追加`, `${action.name || 'Custom action'} appended`),
@@ -3787,7 +3808,7 @@ ${content}`)
                 const folderPath = context.file.parent?.path || '';
                 const newPath = await this.createUniqueMarkdownPath(folderPath, `${context.file.basename} - ${action.name || 'AI Result'}`);
                 const newFile = await this.app.vault.create(newPath, result.trim() + '\n');
-                this.view!.updateTask(taskId, {
+                this.updateTask(taskId, {
                     type: 'success',
                     status: 'displaying',
                     title: tr(`${action.name || '自定义动作'} 已创建新笔记`, `${action.name || 'Custom action'} created a note`),
@@ -3797,7 +3818,7 @@ ${content}`)
                 return;
             }
 
-            this.view!.updateTask(taskId, {
+            this.updateTask(taskId, {
                 type: 'custom-action',
                 status: 'displaying',
                 title: tr(`${action.name || '自定义动作'} 结果`, `${action.name || 'Custom action'} result`),
@@ -3811,10 +3832,10 @@ ${content}`)
         } catch (error) {
             progressNotice?.hide();
             if (this.isCancellationError(error)) {
-                this.view?.removeTask(taskId);
+                this.removeTask(taskId);
                 return;
             }
-            this.view?.updateTask(taskId, {
+            this.updateTask(taskId, {
                 type: 'error',
                 status: 'displaying',
                 title: tr(`${action.name || '自定义动作'} 失败`, `${action.name || 'Custom action'} failed`),

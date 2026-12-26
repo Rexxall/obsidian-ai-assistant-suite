@@ -47,3 +47,15 @@ test('a new batch starts with the stop flag cleared',async()=>{
  await p.runBatchProcess([{basename:'a',path:'a.md'},{basename:'b',path:'b.md'}]);
  assert.deepEqual(processed,['a','b']);
 });
+
+test('a batch keeps the steps it started with and goes on when the sidebar is closed',async()=>{
+ const module={exports:{}};class Notice{setMessage(){} hide(){}}
+ vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports={View:AssistantView,Plugin:module.exports};',{window:{setTimeout:f=>setTimeout(f,0),clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console:{...console,error(){}},TextEncoder,TextDecoder,require:()=>({...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),Notice})});
+ const {View,Plugin}=module.exports;
+ const p=new Plugin();p.settings={oneClickProcessActions:{tagger:true}};p.app={workspace:{on(){}}};const v=new View({},p);v.render=()=>{};
+ p.refreshAssistantViews=()=>{};p.activateView=async()=>{};p.hasUsableConfig=()=>true;p.describeBatchSend=()=>({notes:2,bytes:0,size:'1 KB',destinations:[]});
+ const seen=[];p.runOneClickSmartProcess=async(f,actions)=>{seen.push([f.basename,{...actions}]);p.settings.oneClickProcessActions.structurizer=true;p.view=null;};
+ await p.runBatchProcess([{basename:'a',path:'a.md'},{basename:'b',path:'b.md'}]);
+ assert.deepEqual(seen,[['a',{tagger:true}],['b',{tagger:true}]]);
+ const card=p.assistantSession.tasks[0];assert.equal(card.content.canInterrupt,false);assert.equal(card.content.processedCount,2);assert.equal(card.content.errorCount,0);
+});
