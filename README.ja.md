@@ -91,8 +91,8 @@ Obsidian デスクトップ版の「設定 → 一般」でコマンドライン
 
 | プロバイダー | 既定の接続先 | 推奨モデル |
 |---|---|---|
-| OpenAI | `https://api.openai.com/v1` | gpt-6-luna、gpt-6.1-terra、gpt-6.1-sol |
-| Anthropic (Claude) | `https://api.anthropic.com/v1` | claude-haiku-5-5、claude-sonnet-5-5、claude-opus-5-5 |
+| OpenAI | `https://api.openai.com/v1` | gpt-6-luna、gpt-6.1-terra、gpt-6.2-sol |
+| Anthropic (Claude) | `https://api.anthropic.com/v1` | claude-haiku-5-5、claude-sonnet-5-6、claude-opus-5-6 |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta` | gemini-3.5-flash-lite、gemini-3.8-flash |
 | DeepSeek | `https://api.deepseek.com` | deepseek-flash |
 | OpenRouter | `https://openrouter.ai/api/v1` | プロバイダーの一覧から選択 |
@@ -103,7 +103,7 @@ Obsidian デスクトップ版の「設定 → 一般」でコマンドライン
 | Ollama | `http://localhost:11434` | ダウンロードしたモデル |
 | LM Studio | `http://localhost:1234/v1` | 読み込んだモデル |
 | Claude Code（このパソコン） | インストール済みのプログラム | haiku、sonnet、opus |
-| Codex（このパソコン） | インストール済みのプログラム | gpt-6-luna、gpt-6.1-terra、gpt-6.1-sol |
+| Codex（このパソコン） | インストール済みのプログラム | gpt-6-luna、gpt-6.1-terra、gpt-6.2-sol |
 | Gemini（このパソコンの Antigravity） | インストール済みの `agy` | gemini-4-neon-low、gemini-4-neon-medium、gemini-4-neon-xhigh |
 | その他（OpenAI 互換） | 入力した接続先 | 任意 |
 

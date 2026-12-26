@@ -91,8 +91,8 @@
 
 | 服务商 | 默认地址 | 推荐模型 |
 |---|---|---|
-| OpenAI | `https://api.openai.com/v1` | gpt-6-luna、gpt-6.1-terra、gpt-6.1-sol |
-| Anthropic (Claude) | `https://api.anthropic.com/v1` | claude-haiku-5-5、claude-sonnet-5-5、claude-opus-5-5 |
+| OpenAI | `https://api.openai.com/v1` | gpt-6-luna、gpt-6.1-terra、gpt-6.2-sol |
+| Anthropic (Claude) | `https://api.anthropic.com/v1` | claude-haiku-5-5、claude-sonnet-5-6、claude-opus-5-6 |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta` | gemini-3.5-flash-lite、gemini-3.8-flash |
 | DeepSeek | `https://api.deepseek.com` | deepseek-flash |
 | OpenRouter | `https://openrouter.ai/api/v1` | 从服务商的列表里选 |
@@ -103,7 +103,7 @@
 | Ollama | `http://localhost:11434` | 你下载的任何模型 |
 | LM Studio | `http://localhost:1234/v1` | 你载入的任何模型 |
 | Claude Code（本机） | 你装好的程序 | haiku、sonnet、opus |
-| Codex（本机） | 你装好的程序 | gpt-6-luna、gpt-6.1-terra、gpt-6.1-sol |
+| Codex（本机） | 你装好的程序 | gpt-6-luna、gpt-6.1-terra、gpt-6.2-sol |
 | Gemini（本机 Antigravity） | 你装好的 `agy` 程序 | gemini-4-neon-low、gemini-4-neon-medium、gemini-4-neon-xhigh |
 | 其他（OpenAI 兼容） | 你填的地址 | 任意 |
 

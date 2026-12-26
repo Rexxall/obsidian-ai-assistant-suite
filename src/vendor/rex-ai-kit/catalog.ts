@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.5. Do not edit here.
+// Generated from rex-ai-kit 0.5.6. Do not edit here.
 import type { AiSlot, Provider } from './types';
 
 /**
@@ -23,7 +23,7 @@ export const PROVIDERS: Provider[] = [
 		picks: [
 			{ id: 'gpt-6-luna', scene: 'cheap', note: 'fast, reads images' },
 			{ id: 'gpt-6.1-terra', scene: 'balanced', note: 'natural writing' },
-			{ id: 'gpt-6.1-sol', scene: 'strong' },
+			{ id: 'gpt-6.2-sol', scene: 'strong' },
 		],
 	},
 	{
@@ -40,8 +40,8 @@ export const PROVIDERS: Provider[] = [
 		usageUrl: 'https://platform.claude.com/cost',
 		picks: [
 			{ id: 'claude-haiku-5-5', scene: 'cheap' },
-			{ id: 'claude-sonnet-5-5', scene: 'balanced', note: 'structured long writing' },
-			{ id: 'claude-opus-5-5', scene: 'strong' },
+			{ id: 'claude-sonnet-5-6', scene: 'balanced', note: 'structured long writing' },
+			{ id: 'claude-opus-5-6', scene: 'strong' },
 		],
 	},
 	{
@@ -203,7 +203,7 @@ export const PROVIDERS: Provider[] = [
 		picks: [
 			{ id: 'gpt-6-luna', scene: 'cheap' },
 			{ id: 'gpt-6.1-terra', scene: 'balanced' },
-			{ id: 'gpt-6.1-sol', scene: 'strong' },
+			{ id: 'gpt-6.2-sol', scene: 'strong' },
 		],
 	},
 	{

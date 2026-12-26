@@ -91,8 +91,8 @@ Settings keep suggestions in line with your vault: standing notes sent with ever
 
 | Provider | Default address | Recommended models |
 |---|---|---|
-| OpenAI | `https://api.openai.com/v1` | gpt-6-luna, gpt-6.1-terra, gpt-6.1-sol |
-| Anthropic (Claude) | `https://api.anthropic.com/v1` | claude-haiku-5-5, claude-sonnet-5-5, claude-opus-5-5 |
+| OpenAI | `https://api.openai.com/v1` | gpt-6-luna, gpt-6.1-terra, gpt-6.2-sol |
+| Anthropic (Claude) | `https://api.anthropic.com/v1` | claude-haiku-5-5, claude-sonnet-5-6, claude-opus-5-6 |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta` | gemini-3.5-flash-lite, gemini-3.8-flash |
 | DeepSeek | `https://api.deepseek.com` | deepseek-flash |
 | OpenRouter | `https://openrouter.ai/api/v1` | from the provider's list |
@@ -103,7 +103,7 @@ Settings keep suggestions in line with your vault: standing notes sent with ever
 | Ollama | `http://localhost:11434` | any model you pulled |
 | LM Studio | `http://localhost:1234/v1` | any model you loaded |
 | Claude Code (this computer) | the program you installed | haiku, sonnet, opus |
-| Codex (this computer) | the program you installed | gpt-6-luna, gpt-6.1-terra, gpt-6.1-sol |
+| Codex (this computer) | the program you installed | gpt-6-luna, gpt-6.1-terra, gpt-6.2-sol |
 | Gemini (Antigravity on this computer) | the `agy` program you installed | gemini-4-neon-low, gemini-4-neon-medium, gemini-4-neon-xhigh |
 | Other (OpenAI compatible) | the address you enter | any |
 
