@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.12.3 — 2026-12-26
+
+- **Using only some changes no longer loses text.** Changes are now matched by their content instead of by blank lines. When text moved, or a match is not clear, the parts are offered as one larger change.
+- **Notes with `$$` formulas or `$&` are sent as written.** Before, dollar signs were changed on the way to the model, which broke formulas and made furigana fail.
+- **Generating again repeats only what the first run sent.** If you had selected a passage, only that passage is sent. If it has changed or appears more than once, nothing is sent and you are asked to select it again.
+- **Text you turned down stays out** when you accept suggestions from a later run. You can still restore it by hand.
+- *Undo last change* now takes back the note that was changed last, and after an undo the number of changes shown is the number that gets written.
+- The compare view shows text between two `---` lines, and no longer calls added text a removal.
+- **Properties are kept whole and no longer sent along** when you tidy, add readings, or ask for folders, titles or properties, also when a value contains `---`. Tag suggestions still read the whole note.
+- Actions no longer run on canvases and other files that are not Markdown notes; appending to a canvas could break it. Custom actions that only use selected text and show the result in the panel still work.
+
 ## 1.12.2 — 2026-12-26
 
 - **Importing a backup keeps undo and redo in step.** An edit that is still applied is no longer offered for redo, and one you undid is no longer offered for undo; missing steps are added in order.
