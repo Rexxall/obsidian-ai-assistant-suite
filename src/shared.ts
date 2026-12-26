@@ -142,6 +142,7 @@ export function describeApiProblem(kind: string, config: ApiConfig | null = null
         'params': [tr(`${name} 不接受请求里的参数（HTTP ${errorStatus || 400}）。`, `${name} rejected a request parameter (HTTP ${errorStatus || 400}).`), tr('关掉“深度思考”再测；自定义服务请确认它兼容 OpenAI 格式。', 'Turn off Deep thinking and test again; for a custom service, check that it is OpenAI-compatible.')],
         'server': [tr(`${name} 那边出错（HTTP ${errorStatus || 500}）。`, `${name} had an error (HTTP ${errorStatus || 500}).`), tr('稍后再试；一直失败可以勾一条备用配置。', 'Try again later; if it keeps failing, allow a backup configuration.')],
         'empty': [tr('服务商有回答，但没有内容。', 'The provider answered with no content.'), tr('换一个模型再试。', 'Try another model.')],
+        'too-long': [tr('回答到长度上限就断了，没有写完，已经丢弃，笔记没有改动。', 'The answer reached the length limit before the end, so it was dropped and the note was not changed.'), tr('选中其中一段再处理，或者先把笔记拆短。', 'Select one part and run it on that, or split the note first.')],
         'aborted': [tr('已取消。', 'Cancelled.'), tr('需要时再点一次。', 'Run it again when you need it.')],
         'other': [tr(`连接失败。${detail}`, `Connection failed.${detail}`), tr('复制诊断信息，对照服务商文档检查。', 'Copy the diagnostics and compare them with the provider\'s docs.')],
     };
@@ -169,7 +170,7 @@ export function describeApiProblem(kind: string, config: ApiConfig | null = null
 
 // 这些失败要改设置才能好，界面给“打开设置”；其余的（限流、超时、网络、服务商出错）给“再试一次”
 export const SETTINGS_KINDS: string[] = ['no-config', 'no-key', 'no-url', 'no-model', 'auth', 'quota', 'model', 'url', 'params'];
-export const API_PROBLEM_KINDS: string[] = [...SETTINGS_KINDS, 'rate', 'timeout', 'network', 'server', 'empty'];
+export const API_PROBLEM_KINDS: string[] = [...SETTINGS_KINDS, 'rate', 'timeout', 'network', 'server', 'empty', 'too-long'];
 
 // 测试连接按地址、密钥和账户、模型、参数四项给结果：出错那一项之前的算通过，之后的没检查到
 export const CONNECTION_CHECKS: [string, [string, string], string[]][] = [

@@ -153,3 +153,18 @@ test('a failed note run keeps the reason, so the panel can say what to do next',
  const busy=fixture(async()=>({status:503,text:'busy'}));busy.settings={apiConfigs:[deepseek()]};busy.beginAiOperation=()=>new AbortController();busy.finishAiOperation=()=>{};
  const e2=await busy.makeApiRequest('hi').catch(e=>e);assert.equal(busy.failureProblem(e2).settings,false);
 });
+
+test('an answer that stops at the length limit is refused, not used as the whole answer, and goes to no backup',async()=>{
+ const p=fixture(async()=>({status:200,text:'{"choices":[{"finish_reason":"length","message":{"content":"first half"}}]}'}));
+ const seen=[];p.beginAiOperation=()=>new AbortController();p.finishAiOperation=()=>{};
+ p.settings.apiConfigs=[deepseek(),{id:'z',ai:{provider:'zhipu',model:'glm'},allowFallback:true}];
+ await assert.rejects(p.makeApiRequest('hi',null,false,null,{onStream:t=>seen.push(t)}),e=>e.kind==='too-long'&&e.configId==='d');
+ assert.equal(p.calls.length,1);assert.deepEqual(seen,[]);
+ const told=p.failureProblem({kind:'too-long',message:'x'});assert.match(told.message,/length limit/);assert.equal(told.settings,false);
+ // The connection test only asks whether the service answers.
+ assert.equal(await p._callSingleConfig('hi',null,false,deepseek(),{probe:true}),'OK');
+});
+test('an answer the provider filtered halfway is refused as well',async()=>{
+ const p=fixture(async()=>({status:200,text:'{"choices":[{"finish_reason":"content_filter","message":{"content":"first half"}}]}'}));
+ await assert.rejects(p._callSingleConfig('hi',null,false,deepseek()),e=>e.kind==='empty'&&e.detail==='cut-off');
+});

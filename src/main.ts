@@ -1300,6 +1300,8 @@ class AiAssistantSuite extends Plugin {
                     if (requestOptions.signal?.aborted || this.isCancellationError(err)) {
                         throw this.createAbortError();
                     }
+                    // The note is too long, the service did not fail: it is not sent on to another one.
+                    if (errorOf(err)?.kind === 'too-long') throw err;
                     const msg = tr(`配置「${label}」失败: ${errorOf(err)!.message}`, `Configuration "${label}" failed: ${errorOf(err)!.message}`);
                     errors.push(msg);
                     lastError = err; lastConfig = config;
@@ -1365,6 +1367,13 @@ class AiAssistantSuite extends Plugin {
         if (!resultText) {
             // 不把回答原样打到控制台：里面可能有笔记内容
             throw Object.assign(new Error(tr('AI 没有返回内容。', 'The AI returned no content.')), { kind: 'empty' });
+        }
+        // Half an answer must not reach a preview: applying it would drop the rest of the note.
+        if (result.stop === 'length') {
+            throw Object.assign(new Error(tr('回答到长度上限就断了，没有写完。', 'The answer reached the length limit before the end.')), { kind: 'too-long', configId: activeConfig.id });
+        }
+        if (result.stop === 'filter') {
+            throw Object.assign(new Error(tr('回答没有完整结束。', 'The answer broke off before the end.')), { kind: 'empty', detail: 'cut-off' });
         }
         options.onStream?.(resultText, resultText);
         return resultText;
