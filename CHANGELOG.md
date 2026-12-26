@@ -7,7 +7,7 @@
 - **Only the steps you chose are suggested.** Titles, tags or folders the model adds on its own are left out, so *Accept all* cannot write them.
 - **Closing the sidebar during a run is safe.** A result that was already appended or saved is no longer reported as failed, and a batch goes on.
 - The batch file picker follows the filter on screen after you change its type, and folder names with brackets or dots match as written.
-- Recommended models are up to date: Claude Sonnet 5.6, Claude Opus 5.6 and GPT-6.2 Sol. A model you already chose stays as it is.
+- Recommended models are up to date: Claude Sonnet 5.6, Claude Opus 5.6 and GPT-6.2 Sol. When a service lists a newer version of a recommended model, that one is recommended instead. A model you already chose stays as it is.
 
 ## 1.12.3 — 2026-12-26
 

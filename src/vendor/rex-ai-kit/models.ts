@@ -1,4 +1,4 @@
-// Generated from rex-ai-kit 0.5.6. Do not edit here.
+// Generated from rex-ai-kit 0.5.7. Do not edit here.
 import { authHeaders } from './chat';
 import { toError } from './http';
 import { at, isoSeconds, list, num, str } from './json';
@@ -64,17 +64,43 @@ export interface PickerRow {
 	pick?: ModelPick;
 }
 
+/** "claude-opus-5-6" is family "claude-opus-" + "", version 5.6. Dates and longer numbers are part of the family. */
+function family(id: string): { name: string; major: number; minor: number } | null {
+	const m = /^(\D*)(\d{1,2})(?:[.-](\d{1,2}))?(\D.*)?$/.exec(id);
+	return m ? { name: `${m[1]}#${m[4] ?? ''}`, major: Number(m[2]), minor: Number(m[3] ?? 0) } : null;
+}
+
+/**
+ * The provider's picks, each moved to the newest version of the same family in the live list, so a new
+ * release is recommended without a kit update. Only the version may differ: previews, dated snapshots
+ * and other variants never replace a pick. Without a list, or with nothing newer, a pick stays as written.
+ */
+export function currentPicks(provider: Provider, live?: ModelInfo[]): ModelPick[] {
+	return provider.picks.map((pick) => {
+		const own = family(pick.id);
+		if (!own) return pick;
+		let best = { id: pick.id, major: own.major, minor: own.minor };
+		for (const { id } of live ?? []) {
+			const f = family(id);
+			if (f && f.name === own.name && (f.major > best.major || (f.major === best.major && f.minor > best.minor))) best = { id, major: f.major, minor: f.minor };
+		}
+		// The note was written for the model in the catalog (say, "free tier") and may not hold for its successor.
+		return best.id === pick.id ? pick : { id: best.id, scene: pick.scene };
+	});
+}
+
 /** Recommended picks first (scene order puts the plugin's preferred scene on top), then the rest of the live list. */
 export function pickerRows(provider: Provider, live: ModelInfo[] | undefined, prefer: Scene = 'balanced'): PickerRow[] {
 	const order: Scene[] = [prefer, ...(['cheap', 'balanced', 'strong'] as Scene[]).filter((s) => s !== prefer)];
-	const picks = [...provider.picks].sort((a, b) => order.indexOf(a.scene) - order.indexOf(b.scene));
+	const picks = currentPicks(provider, live).sort((a, b) => order.indexOf(a.scene) - order.indexOf(b.scene));
 	const ids = new Set(picks.map((p) => p.id));
 	return [...picks.map((pick) => ({ id: pick.id, pick })), ...(live ?? []).filter((m) => !ids.has(m.id)).map((m) => ({ id: m.id }))];
 }
 
 /** Default model for a provider and scene: the matching pick, else any pick, else the newest live model. */
 export function defaultModel(provider: Provider, prefer: Scene = 'balanced', live?: ModelInfo[]): string {
-	return provider.picks.find((p) => p.scene === prefer)?.id ?? provider.picks[0]?.id ?? live?.[0]?.id ?? '';
+	const picks = currentPicks(provider, live);
+	return picks.find((p) => p.scene === prefer)?.id ?? picks[0]?.id ?? live?.[0]?.id ?? '';
 }
 
 interface CacheEntry {

@@ -1,11 +1,11 @@
-// Generated from rex-ai-kit 0.5.6. Do not edit here.
+// Generated from rex-ai-kit 0.5.7. Do not edit here.
 import type { AiSlot, Provider } from './types';
 
 /**
  * Provider table. Order is the picker order: the three official APIs first, then other hosted
  * providers, then local runtimes, then a free-form custom endpoint.
- * Model picks follow the shared plan (AI服务商统一方案_2026-11-12); update them with each release,
- * never fetch them remotely on startup.
+ * Model picks follow the shared plan (AI服务商统一方案_2026-11-12); update them with each release.
+ * currentPicks() moves a pick to a newer version of the same family once the live list has one.
  */
 export const PROVIDERS: Provider[] = [
 	{
