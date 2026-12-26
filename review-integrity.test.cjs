@@ -234,3 +234,10 @@ test('actions refuse a file that is not a Markdown note: nothing is sent, nothin
   await (typeof run==='string'?f.p[run]():run(f.p));assert.equal(f.sent.length,0,String(run));assert.equal(f.a.text,json);assert.ok(f.notices.length,String(run));
  }
 });
+
+// ---- settings and sidebar changed during a run ----
+test('a custom action changed while it runs still ends the way it started: with a preview',async()=>{
+ const f=fixture('mine\n'),action={id:'t',name:'t',outputMode:'diff',prompt:'{{content}}'};f.p.settings.customActions=[action];
+ f.answers.push(()=>{action.outputMode='append';return 'new';});await f.p.runCustomAction('t');
+ assert.equal(f.a.text,'mine\n');assert.equal(f.v.tasks.at(-1).type,'diff-preview');
+});

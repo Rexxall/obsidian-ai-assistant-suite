@@ -3700,11 +3700,13 @@ ${content}`)
     }
 
     async runCustomAction(actionId: string, targetFile: TFile | null = null, repeat: { action?: CustomAction; selection?: PickedText } = {}): Promise<void> {
-        const action = repeat.action || (this.settings.customActions || []).find(item => item.id === actionId);
-        if (!action || action.enabled === false) {
+        const saved = repeat.action || (this.settings.customActions || []).find(item => item.id === actionId);
+        if (!saved || saved.enabled === false) {
             new Notice(tr('未找到启用的自定义动作。', 'No enabled custom action found.'), 3000);
             return;
         }
+        // A copy: an edit in settings while it runs must not turn a preview into a direct write.
+        const action = { ...saved };
         const hasEnabledConfig = this.settings.apiConfigs && this.settings.apiConfigs.some(c => c.enabled !== false && this.isConfigUsable(c));
         if (!hasEnabledConfig) {
             new Notice(tr('请先在插件设置里添加并启用至少一个 AI 配置。', 'Add and enable at least one AI configuration in plugin settings first.'));
