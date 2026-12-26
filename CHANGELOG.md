@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **An answer that stops at the length limit is no longer used.** Before, half a note could reach the preview, and applying it dropped the rest. Now you are told, and nothing changes; run the action on a selected part or split the note.
+- **Settings changed during a run no longer change that run.** A custom action set to preview still ends in a preview, a batch keeps the steps it started with, and a backup service you turn off meanwhile gets nothing.
+- **Only the steps you chose are suggested.** Titles, tags or folders the model adds on its own are left out, so *Accept all* cannot write them.
+- **Closing the sidebar during a run is safe.** A result that was already appended or saved is no longer reported as failed, and a batch goes on.
+- The batch file picker follows the filter on screen after you change its type, and folder names with brackets or dots match as written.
+
 ## 1.12.3 — 2026-12-26
 
 - **Using only some changes no longer loses text.** Changes are now matched by their content instead of by blank lines. When text moved, or a match is not clear, the parts are offered as one larger change.
