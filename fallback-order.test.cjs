@@ -91,3 +91,12 @@ test('no question when a backup was ever chosen, or for a single configuration',
  p.settings.apiConfigs=[{id:'a',name:'A',apiKeySecret:'k1',enabled:true}];
  assert.equal(p.needsBackupReview(),false);
 });
+
+test('a backup whose permission is taken back while the first service is answering gets nothing',async()=>{
+ for(const change of [c=>{c.allowFallback=false;},c=>{c.enabled=false;}]){
+  const p=fixture();const tried=[];
+  p._callSingleConfig=async(prompt,model,json,config)=>{tried.push(config.id);change(p.settings.apiConfigs[1]);throw new Error('HTTP 503');};
+  await assert.rejects(p.makeApiRequest('hi'),/配置「A」失败: HTTP 503/);
+  assert.deepEqual(tried,['a']);
+ }
+});

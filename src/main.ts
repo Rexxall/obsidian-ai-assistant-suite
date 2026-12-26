@@ -1283,11 +1283,14 @@ class AiAssistantSuite extends Plugin {
 
             const errors: string[] = [];
             let lastError: unknown = null, lastConfig: ApiConfig | null = null;
+            // The settings can change while a service answers: a backup turned off meanwhile gets nothing.
+            const stillAllowed = (config: ApiConfig) => this.fallbackChain().some(c => c.id === config.id);
             for (let i = 0; i < candidates.length; i++) {
                 if (requestOptions.signal?.aborted) {
                     throw this.createAbortError();
                 }
                 const config = candidates[i];
+                if (i > 0 && !stillAllowed(config)) continue;
                 const label = this.configLabel(config);
                 try {
                     const result = await this._callSingleConfig(prompt, modelNameOverride, expectJson, config, requestOptions);
@@ -1306,7 +1309,7 @@ class AiAssistantSuite extends Plugin {
                     errors.push(msg);
                     lastError = err; lastConfig = config;
                     console.warn(`[AI Assistant] ${msg}`);
-                    if (i < candidates.length - 1) {
+                    if (candidates.slice(i + 1).some(stillAllowed)) {
                         new Notice(tr(`${label} 失败，尝试下一个配置...`, `${label} failed, trying the next configuration…`), 2000);
                     }
                 }
@@ -1314,10 +1317,10 @@ class AiAssistantSuite extends Plugin {
 
             // 分类、状态码和是哪条配置都带上，界面才能给出对应的下一步
             const carry = (error: Error) => Object.assign(error, { kind: classifyApiError(lastError), status: errorOf(lastError)?.status, detail: errorOf(lastError)?.detail, configId: lastConfig?.id });
-            if (candidates.length === 1) {
+            if (errors.length === 1) {
                 throw carry(new Error(tr(`${errors[0]}\n没有勾选“允许用作备用”的配置，所以没有改发给其他服务。`, `${errors[0]}\nNo configuration allows backup use, so nothing was sent to another service.`)));
             }
-            throw carry(new Error(tr(`所有 API 配置均失败（共 ${candidates.length} 个）。\n最后错误: ${errors[errors.length - 1]}`, `All ${candidates.length} API configurations failed.\nLast error: ${errors[errors.length - 1]}`)));
+            throw carry(new Error(tr(`所有 API 配置均失败（共 ${errors.length} 个）。\n最后错误: ${errors[errors.length - 1]}`, `All ${errors.length} API configurations failed.\nLast error: ${errors[errors.length - 1]}`)));
         } finally {
             if (operationController) {
                 this.finishAiOperation(operationController);
