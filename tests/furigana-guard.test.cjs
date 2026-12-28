@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const mod={exports:{}};
 const obsidian=Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}]));
 obsidian.getLanguage=()=>'en';
-vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module:mod,console,TextEncoder,TextDecoder,btoa,atob,escape,unescape,require:()=>obsidian});
+vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module:mod,console,TextEncoder,TextDecoder,btoa,atob,escape,unescape,require:()=>obsidian});
 const {withoutFurigana,dropEchoedRules,onlyFuriganaAdded}=mod.exports.furigana;
 const note='今日の単語\n- 会議で議題を検討する\n- `曖昧` な返事';
 test('readings alone pass, in ruby tags and in code',()=>{

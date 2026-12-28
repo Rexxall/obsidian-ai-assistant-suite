@@ -133,7 +133,7 @@
 <details>
 <summary><b>开发与核验发布</b></summary>
 
-检查项和报告问题见 [CONTRIBUTING.md](CONTRIBUTING.md)，版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+检查项和报告问题见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)，版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 从 1.7.1 起，Release 附件带 GitHub 构建认证，可用 `gh attestation verify main.js -R Rexxall/obsidian-ai-assistant-suite` 核验。
 

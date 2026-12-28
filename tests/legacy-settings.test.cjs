@@ -6,7 +6,7 @@ function secrets(taken={}){const m=new Map(Object.entries(taken));return {map:m,
 const ENCRYPTED='__ENC__:ai-assistant-suite:AAAAAAAAAAAAAAAABBevcsolL3bPJ8lFSzNVpBBEvbWksbIuna9K9Q==';
 function load(stored,storage=secrets()){
  const module={exports:{}};
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,btoa,atob,escape,unescape,URL,require:()=>Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}]))});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,btoa,atob,escape,unescape,URL,require:()=>Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}]))});
  const p=new module.exports();p.app={secretStorage:storage};let saved=null;
  p.loadData=async()=>JSON.parse(JSON.stringify(stored));p.saveData=async d=>{saved=JSON.parse(JSON.stringify(d));};
  return {p,storage,get saved(){return saved;}};

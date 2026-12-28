@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Keep the facts in the READMEs that change with each release in step with manifest.json.
 //
-//   node scripts/docs-sync.mjs           rewrite every <!-- DOCS-SYNC:START key --> … <!-- DOCS-SYNC:END --> block
-//   node scripts/docs-sync.mjs --check   change nothing; exit 1 if a block is stale or a README / README image
+//   node tools/docs-sync.mjs           rewrite every <!-- DOCS-SYNC:START key --> … <!-- DOCS-SYNC:END --> block
+//   node tools/docs-sync.mjs --check   change nothing; exit 1 if a block is stale or a README / README image
 //                                        names an Obsidian version other than minAppVersion
 //
 // Keys: min (minAppVersion, trailing .0 dropped), version (plugin version), platform (desktop or mobile, in the README's language).
@@ -75,7 +75,7 @@ for (const file of [...readmes, ...svgs]) {
 }
 
 if (errors.length) { console.error("DOCS-SYNC markers are broken; nothing was changed:\n  " + errors.join("\n  ")); process.exit(1); }
-if (check && stale.length) console.error(`Stale DOCS-SYNC blocks in ${stale.join(", ")}. Run: node scripts/docs-sync.mjs`);
+if (check && stale.length) console.error(`Stale DOCS-SYNC blocks in ${stale.join(", ")}. Run: node tools/docs-sync.mjs`);
 if (mismatches.length) console.error("Obsidian version in the docs does not match manifest.json:\n  " + mismatches.join("\n  "));
 if ((check && stale.length) || mismatches.length) process.exit(1);
 console.log(check ? "DOCS-SYNC: README facts match manifest.json." : stale.length ? `DOCS-SYNC: updated ${stale.join(", ")}.` : "DOCS-SYNC: nothing to update.");

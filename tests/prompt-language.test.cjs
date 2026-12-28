@@ -3,7 +3,7 @@ function load(language,stored={}){
  const module={exports:{}};
  const obsidian=Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}]));
  obsidian.getLanguage=()=>language;
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,btoa,atob,escape,unescape,require:()=>obsidian});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,btoa,atob,escape,unescape,require:()=>obsidian});
  const p=new module.exports();p.loadData=async()=>JSON.parse(JSON.stringify(stored));p.saveData=async()=>{};
  return p;
 }

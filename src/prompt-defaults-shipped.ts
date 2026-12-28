@@ -1,7 +1,7 @@
 // Hashes of every built-in default prompt that has shipped, Chinese and English, oldest first.
 // Older versions saved the default text into data.json, so a stored text with one of these hashes
 // was never edited and follows the new default. When a default changes, run
-// `npm run build && node scripts/record-prompt-defaults.mjs` before releasing; a test fails until then.
+// `npm run build && node tools/record-prompt-defaults.mjs` before releasing; a test fails until then.
 import type { PromptKey } from './prompt-versions';
 
 export const SHIPPED_PROMPT_DEFAULTS: Record<PromptKey, readonly string[]> = {

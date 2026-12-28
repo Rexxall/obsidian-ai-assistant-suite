@@ -7,7 +7,7 @@ const all=e=>[e,...e.children.flatMap(all)];
 
 test('stopping a batch skips the remaining notes, keeps finished suggestions and frees the panel',async()=>{
  const module={exports:{}};class Notice{setMessage(){} hide(){}}
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports={View:AssistantView,Plugin:module.exports};',{window:{setTimeout:f=>setTimeout(f,0),clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,require:()=>({...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),Notice})});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8')+'\nmodule.exports={View:AssistantView,Plugin:module.exports};',{window:{setTimeout:f=>setTimeout(f,0),clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,require:()=>({...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),Notice})});
  const {View,Plugin}=module.exports;
  const p=new Plugin();p.settings={oneClickProcessActions:{tagger:true}};const v=Object.create(View.prototype);v.tasks=[];v.plugin=p;v.render=()=>{};
  p.view=v;p.refreshAssistantViews=()=>{};p.activateView=async()=>{};p.hasUsableConfig=()=>true;p.describeBatchSend=()=>({notes:3,bytes:0,size:'1 KB',destinations:[]});
@@ -39,7 +39,7 @@ test('stopping a batch skips the remaining notes, keeps finished suggestions and
 
 test('a new batch starts with the stop flag cleared',async()=>{
  const module={exports:{}};class Notice{setMessage(){} hide(){}}
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports={View:AssistantView,Plugin:module.exports};',{window:{setTimeout:f=>setTimeout(f,0),clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,require:()=>({...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),Notice})});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8')+'\nmodule.exports={View:AssistantView,Plugin:module.exports};',{window:{setTimeout:f=>setTimeout(f,0),clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,require:()=>({...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),Notice})});
  const {View,Plugin}=module.exports;
  const p=new Plugin();p.settings={oneClickProcessActions:{tagger:true}};const v=Object.create(View.prototype);v.tasks=[];v.plugin=p;v.render=()=>{};
  p.view=v;p.refreshAssistantViews=()=>{};p.activateView=async()=>{};p.hasUsableConfig=()=>true;p.describeBatchSend=()=>({notes:2,bytes:0,size:'1 KB',destinations:[]});
@@ -50,7 +50,7 @@ test('a new batch starts with the stop flag cleared',async()=>{
 
 test('a batch keeps the steps it started with and goes on when the sidebar is closed',async()=>{
  const module={exports:{}};class Notice{setMessage(){} hide(){}}
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports={View:AssistantView,Plugin:module.exports};',{window:{setTimeout:f=>setTimeout(f,0),clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console:{...console,error(){}},TextEncoder,TextDecoder,require:()=>({...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),Notice})});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8')+'\nmodule.exports={View:AssistantView,Plugin:module.exports};',{window:{setTimeout:f=>setTimeout(f,0),clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console:{...console,error(){}},TextEncoder,TextDecoder,require:()=>({...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),Notice})});
  const {View,Plugin}=module.exports;
  const p=new Plugin();p.settings={oneClickProcessActions:{tagger:true}};p.app={workspace:{on(){}}};const v=new View({},p);v.render=()=>{};
  p.refreshAssistantViews=()=>{};p.activateView=async()=>{};p.hasUsableConfig=()=>true;p.describeBatchSend=()=>({notes:2,bytes:0,size:'1 KB',destinations:[]});

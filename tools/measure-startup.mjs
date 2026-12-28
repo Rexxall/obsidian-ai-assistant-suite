@@ -1,7 +1,7 @@
 // Measure how long the plugin's onload takes and whether it starts child processes
 // (such as git) before Obsidian's layout is ready.
 //
-//   node scripts/measure-startup.mjs --vault <test vault> [--port 9222] [--runs 9] [--budget 50]
+//   node tools/measure-startup.mjs --vault <test vault> [--port 9222] [--runs 9] [--budget 50]
 //
 // Obsidian must already be open on that vault with --remote-debugging-port=<port>,
 // and the plugin installed and enabled there. The script wraps the installed main.js
@@ -20,7 +20,7 @@ const args = Object.fromEntries(
   }, [])
 );
 if (!args.vault) {
-  console.error("usage: node scripts/measure-startup.mjs --vault <test vault> [--port 9222] [--runs 9] [--budget 50]");
+  console.error("usage: node tools/measure-startup.mjs --vault <test vault> [--port 9222] [--runs 9] [--budget 50]");
   process.exit(2);
 }
 const port = args.port ?? "9222";

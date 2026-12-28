@@ -3158,7 +3158,7 @@ button.ai-assistant-tag-chip:not(.clickable-icon):active {
 .ai-merge-modal .ai-merge-error { display: grid; gap: 6px; padding: 8px 2px; font: var(--ap-subhead); color: var(--merge-2); text-wrap-style: pretty; }
 .ai-merge-modal .ai-merge-error-title { font: var(--ap-body); font-weight: 600; }
 
-/* ---- styles/ap-signature.css (shared; copied verbatim from the other plugins, keep in sync) ---- */
+/* ---- src/styles/ap-signature.css (shared; copied verbatim from the other plugins, keep in sync) ---- */
 /* ==========================================================================
    Signature layer, shared by the plugins (same file in every repo).
    1. Serif numbers: one number per panel, in Didot italic. The plugin puts

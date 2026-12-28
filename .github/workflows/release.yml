@@ -34,14 +34,14 @@ jobs:
       - name: Check the tag against the version files
         run: |
           git merge-base --is-ancestor HEAD origin/main || { echo "Tag $TAG is not on main" >&2; exit 1; }
-          node scripts/check-release-tag.mjs "$TAG"
+          node tools/check-release-tag.mjs "$TAG"
 
       # Lint, tests, a clean build, the release zip and a byte check of the build.
       - run: npm run release:check
 
 
       - name: Take the release notes from CHANGELOG.md
-        run: node scripts/release-notes.mjs "$TAG" > release-notes.md
+        run: node tools/release-notes.mjs "$TAG" > release-notes.md
 
       - name: Attest the release files
         uses: actions/attest@v4

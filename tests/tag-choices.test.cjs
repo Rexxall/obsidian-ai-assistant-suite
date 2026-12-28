@@ -15,7 +15,7 @@ class Element {
 }
 function view(counts,roots){
  const module={exports:{}};const context={module,console,window:{setTimeout,clearTimeout},require:()=>Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile','Component','MarkdownRenderer'].map(k=>[k,class{}]))};
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports=AssistantView;',context);
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8')+'\nmodule.exports=AssistantView;',context);
  const v=Object.create(module.exports.prototype);
  v.plugin={settings:{taggerPreselectExisting:false},vaultTagCounts:()=>new Map(Object.entries(counts)),allowedTagRoots:()=>roots,tagRootAllowed:(tag,r)=>!r.length||r.some(x=>tag===x||tag.startsWith(x+'/'))};
  return v;

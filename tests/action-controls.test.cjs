@@ -9,7 +9,7 @@ class Element {
 }
 test('quick actions are named native buttons and retain their original callbacks',()=>{
  const module={exports:{}};const context={module,console,require:()=>Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}]))};
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports=AssistantView;',context);
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8')+'\nmodule.exports=AssistantView;',context);
  let undone=0,redone=0;
  const view=Object.create(module.exports.prototype);view.plugin={settings:{customActions:[]},rollbackLastChange:()=>undone++,redoLastRollback:()=>redone++};
  const root=new Element();view.renderQuickActions(root);

@@ -7,7 +7,7 @@ function fixture(selected){
  let rendered;const module={exports:{}};
  const stubs=Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}]));
  stubs.MarkdownRenderer={render:async(app,text)=>{rendered=text}};
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports={AssistantView,AiAssistantSuite};',{module,console,require:()=>stubs});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8')+'\nmodule.exports={AssistantView,AiAssistantSuite};',{module,console,require:()=>stubs});
  const p=new module.exports.AiAssistantSuite(),v=Object.create(module.exports.AssistantView.prototype),card=new El();v.plugin=p;p.app={};
  const task={id:'preview',content:{file:{path:'demo.md'},originalContent:'# Before\n\nOld paragraph\n',proposedContent:'# After\n\nNew paragraph\n'}};
  task.content.reviewHunks=p.buildReviewHunks(task.content.originalContent,task.content.proposedContent);

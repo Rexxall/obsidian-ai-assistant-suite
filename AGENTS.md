@@ -1,6 +1,8 @@
 # Notes for coding agents
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first for setup and the checks. This page lists the rules a change must keep that the code does not make obvious.
+Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) first for setup and the checks. This page lists the rules a change must keep that the code does not make obvious.
+
+Keep the repository root to what a visitor or a tool needs there: source in `src/`, tests in `tests/`, scripts and tool configuration in `tools/`, documents in `docs/`.
 
 ## Before you call a change done
 
@@ -9,19 +11,19 @@ Run what CI runs (`.github/workflows/ci.yml`) and get exit code 0 from each:
 ```bash
 npm ci
 npm run lint                         # tsc --noEmit, eslint src, stylelint styles.css
-npm test                             # builds main.js, then node --test *.test.cjs
-node scripts/docs-sync.mjs --check   # README version facts match manifest.json
+npm test                             # builds main.js, then node --test tests/*.test.cjs
+node tools/docs-sync.mjs --check   # README version facts match manifest.json
 npm run build
 ```
 
-The tests sit in the repository root (`*.test.cjs`) and most of them run the built `main.js` in a sandbox, so build before running one on its own. Add or update a test for every behaviour change.
+The tests sit in `tests/` and most of them run the built `main.js` in a sandbox, so build before running one on its own. Add or update a test for every behaviour change.
 
 ## Generated or shared code: do not edit by hand
 
 - `src/vendor/rex-ai-kit/` is generated from the upstream rex-ai-kit library ("Do not edit here"), and so is the block between `/* ---- src/vendor/rex-ai-kit/rex-ai-kit.css` and `/* ---- end rex-ai-kit.css ---- */` in `styles.css`. Describe a needed change in an issue instead.
 - `styles.css` opens with the glass kit and ends with the signature layer; both are shared verbatim with sibling plugins. Put plugin rules in the *AI Assistant Suite* section.
-- `src/prompt-defaults-shipped.ts` records hashes of every default prompt that has shipped. When you change a default prompt, run `npm run build && node scripts/record-prompt-defaults.mjs`; a test fails until you do. Never remove a hash: older settings files rely on it.
-- Text between `<!-- DOCS-SYNC:START … -->` and `<!-- DOCS-SYNC:END -->` in the READMEs is written by `node scripts/docs-sync.mjs`.
+- `src/prompt-defaults-shipped.ts` records hashes of every default prompt that has shipped. When you change a default prompt, run `npm run build && node tools/record-prompt-defaults.mjs`; a test fails until you do. Never remove a hash: older settings files rely on it.
+- Text between `<!-- DOCS-SYNC:START … -->` and `<!-- DOCS-SYNC:END -->` in the READMEs is written by `node tools/docs-sync.mjs`.
 - `main.js` and `dist/` are build outputs and are not committed.
 
 ## Releases belong to the maintainer

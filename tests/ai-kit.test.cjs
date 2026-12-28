@@ -8,7 +8,7 @@ function fixture(requestUrl=async()=>({status:200,text:OK}),keys={'deepseek-api-
  const obsidian=Object.fromEntries(['Plugin','Notice','PluginSettingTab','SettingPage','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}]));
  const calls=[];
  obsidian.requestUrl=async(req)=>{calls.push(req);return requestUrl(req);};obsidian.getLanguage=()=>'en';obsidian.apiVersion='1.14.5';obsidian.Platform={isMobile:false,isMacOS:true,isDesktopApp:false};
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},navigator:{platform:'test'},AbortController,URL,module,console,require:()=>obsidian});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},navigator:{platform:'test'},AbortController,URL,module,console,require:()=>obsidian});
  const p=new module.exports();p.manifest={version:'x'};p.settings={apiConfigs:[]};
  p.app={secretStorage:{getSecret:id=>keys[id]??null}};
  return Object.assign(p,{calls,obsidian});

@@ -17,7 +17,7 @@ function fixture(text='',{path='A.md',lang='zh'}={}){
  Object.assign(stubs,{parseYaml,stringifyYaml,setIcon(){},getLanguage:()=>lang,Notice:class{constructor(t){notices.push(t);}setMessage(){}hide(){}},
   // Like Obsidian's renderer: a properties block at the very start is not shown.
   MarkdownRenderer:{render:async(_,s,el)=>{const seen=s.replace(/^---\n[\s\S]*?\n---(?:\n|$)/,'');rendered.push(seen);el.setText(seen);}}});
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports={View:AssistantView,Preview:AssistantNotePreview,Plugin:module.exports};',
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8')+'\nmodule.exports={View:AssistantView,Preview:AssistantNotePreview,Plugin:module.exports};',
   {module,console:{...console,error(){}},TextEncoder,TextDecoder,AbortController,window:{setTimeout,clearTimeout,crypto:globalThis.crypto},require:()=>stubs});
  const file=(p,t)=>Object.defineProperties(new stubs.TFile(),Object.getOwnPropertyDescriptors({path:p,text:t,stat:{ctime:1,size:t.length},get name(){return this.path.split('/').at(-1);},get basename(){return this.name.replace(/\.[^.]+$/,'');},get extension(){return this.name.split('.').at(-1);},get parent(){return {path:this.path.includes('/')?this.path.slice(0,this.path.lastIndexOf('/')):'/'};}}));
  const a=file(path,text),files=[a],folders=['MyFolder'];

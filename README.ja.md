@@ -133,7 +133,7 @@ Obsidian デスクトップ版の「設定 → 一般」でコマンドライン
 <details>
 <summary><b>開発とリリースの検証</b></summary>
 
-チェック項目と問題の報告方法は [CONTRIBUTING.md](CONTRIBUTING.md)、変更履歴は [CHANGELOG.md](CHANGELOG.md) を参照してください。
+チェック項目と問題の報告方法は [CONTRIBUTING.md](.github/CONTRIBUTING.md)、変更履歴は [CHANGELOG.md](CHANGELOG.md) を参照してください。
 
 1.7.1 以降のリリースファイルには GitHub のビルド証明が付いています。`gh attestation verify main.js -R Rexxall/obsidian-ai-assistant-suite` で検証できます。
 

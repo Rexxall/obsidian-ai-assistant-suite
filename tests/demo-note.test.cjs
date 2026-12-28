@@ -8,7 +8,7 @@ function fixture(files) {
         if (name !== 'obsidian') throw Error('No shared runtime');
         return Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}]));
     }};
-    vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8'), context);
+    vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8'), context);
     const plugin = new module.exports();
     const store = new Map(Object.entries(files));
     const trashed = [];

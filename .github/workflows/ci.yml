@@ -25,6 +25,6 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
-      - run: node scripts/docs-sync.mjs --check
+      - run: node tools/docs-sync.mjs --check
       - run: npm run build
 

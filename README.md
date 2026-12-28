@@ -133,7 +133,7 @@ Colours come from your theme's variables and the styles apply only inside the pl
 <details>
 <summary><b>Development and verifying a release</b></summary>
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for checks and reporting issues, and [CHANGELOG.md](CHANGELOG.md) for versions.
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for checks and reporting issues, and [CHANGELOG.md](CHANGELOG.md) for versions.
 
 From 1.7.1 on, the release files carry a GitHub build attestation; check one with `gh attestation verify main.js -R Rexxall/obsidian-ai-assistant-suite`.
 

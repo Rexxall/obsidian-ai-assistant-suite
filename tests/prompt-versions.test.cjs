@@ -4,7 +4,7 @@ function load(language,stored={}){
  const module={exports:{}};
  const obsidian=Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}]));
  obsidian.getLanguage=()=>language;
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,btoa,atob,escape,unescape,require:()=>obsidian});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8'),{window:{setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto},module,console,TextEncoder,TextDecoder,btoa,atob,escape,unescape,require:()=>obsidian});
  const Plugin=module.exports,p=new Plugin();const box={saved:null,saves:0};
  p.loadData=async()=>JSON.parse(JSON.stringify(stored));p.saveData=async d=>{box.saved=JSON.parse(JSON.stringify(d));box.saves++;};
  return {p,P:Plugin.prompts,box};
@@ -16,7 +16,7 @@ const baseFor=(P,text,lang='zh')=>({hash:P.promptHash(text),lang,text});
 
 test('every default prompt that ships is recorded, so saved copies of it count as unedited',()=>{
  const {P}=load('zh');
- for(const key of P.keys)for(const text of P.defaults[key])assert.ok(P.shipped[key].includes(P.promptHash(text)),`${key}: run npm run build && node scripts/record-prompt-defaults.mjs`);
+ for(const key of P.keys)for(const text of P.defaults[key])assert.ok(P.shipped[key].includes(P.promptHash(text)),`${key}: run npm run build && node tools/record-prompt-defaults.mjs`);
 });
 
 test('never edited: the current default is used, and an old saved copy of a default is dropped',async()=>{

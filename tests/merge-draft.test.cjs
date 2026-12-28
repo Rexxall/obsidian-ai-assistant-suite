@@ -6,7 +6,7 @@ function load(){
  const module={exports:{}};
  const obsidian=Object.fromEntries(['Plugin','Notice','PluginSettingTab','SettingPage','Setting','FuzzySuggestModal','Modal','ItemView','TFile','Component'].map(k=>[k,class{}]));
  obsidian.getLanguage=()=>'en';obsidian.Platform={isDesktopApp:false};
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8'),{window:{setTimeout,clearTimeout,crypto:globalThis.crypto},module,console,URL,AbortController,require:()=>obsidian,createFragment:fn=>{const f={appendText(){},createEl:()=>({addEventListener(){}})};fn(f);return f;}});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8'),{window:{setTimeout,clearTimeout,crypto:globalThis.crypto},module,console,URL,AbortController,require:()=>obsidian,createFragment:fn=>{const f={appendText(){},createEl:()=>({addEventListener(){}})};fn(f);return f;}});
  return module.exports;
 }
 const Plugin=load();const M=Plugin.mergeDraft;

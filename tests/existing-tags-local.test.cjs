@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 function fixture(requestUrl){
  const module={exports:{}};
  const obsidian={...Object.fromEntries(['Plugin','Notice','PluginSettingTab','Setting','FuzzySuggestModal','Modal','ItemView','TFile'].map(k=>[k,class{}])),requestUrl};
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8'),{URL,window:{setTimeout,clearTimeout,setInterval,clearInterval},module,console,AbortController,TextEncoder,TextDecoder,require:()=>obsidian});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8'),{URL,window:{setTimeout,clearTimeout,setInterval,clearInterval},module,console,AbortController,TextEncoder,TextDecoder,require:()=>obsidian});
  const p=new module.exports();p.app={secretStorage:{getSecret:id=>'value-of-'+id}};return p;
 }
 test('only-existing mode keeps tags that exist, in the vault spelling, once each',()=>{

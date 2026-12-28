@@ -10,7 +10,7 @@ class El {
 function picker(paths){
  const module={exports:{}};class Modal{constructor(app){this.app=app;this.contentEl=new El();}close(){}}
  const stubs={...Object.fromEntries(['Plugin','PluginSettingTab','Setting','FuzzySuggestModal','ItemView','TFile','Notice'].map(k=>[k,class{}])),Modal};
- vm.runInNewContext(fs.readFileSync(__dirname+'/main.js','utf8')+'\nmodule.exports=AdvancedFileSelectionModal;',{module,console,document:{addEventListener(){}},TextEncoder,TextDecoder,window:{setTimeout(){},crypto:globalThis.crypto},require:()=>stubs});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../main.js','utf8')+'\nmodule.exports=AdvancedFileSelectionModal;',{module,console,document:{addEventListener(){}},TextEncoder,TextDecoder,window:{setTimeout(){},crypto:globalThis.crypto},require:()=>stubs});
  const files=paths.map(([path,size])=>({path,basename:path,parent:{path:path.slice(0,path.lastIndexOf('/'))},stat:{size,mtime:0}}));
  const m=new module.exports({vault:{getMarkdownFiles:()=>files,getAllLoadedFiles:()=>files.map(f=>({path:f.parent.path,children:[]}))},metadataCache:{getFileCache:()=>null}},()=>{});
  const bar=new El();m.renderFilterBar(bar);
