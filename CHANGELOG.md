@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.12.4
 
 - **An answer that stops at the length limit is no longer used.** Before, half a note could reach the preview, and applying it dropped the rest. Now you are told, and nothing changes; run the action on a selected part or split the note.
 - **Settings changed during a run no longer change that run.** A custom action set to preview still ends in a preview, a batch keeps the steps it started with, and a backup service you turn off meanwhile gets nothing.
 - **Only the steps you chose are suggested.** Titles, tags or folders the model adds on its own are left out, so *Accept all* cannot write them.
 - **Closing the sidebar during a run is safe.** A result that was already appended or saved is no longer reported as failed, and a batch goes on.
+- Settings that cannot be read are never overwritten: the file is copied first, and your settings come back when the file is whole again.
 - The batch file picker follows the filter on screen after you change its type, and folder names with brackets or dots match as written.
 - Recommended models are up to date: Claude Sonnet 5.6, Claude Opus 5.6 and GPT-6.2 Sol. When a service lists a newer version of a recommended model, that one is recommended instead. A model you already chose stays as it is.
 
