@@ -14,6 +14,7 @@ import { API_PROBLEM_KINDS, ASSISTANT_VIEW_TYPE, ASSISTANT_WORKBENCH_TYPE, DEFAU
 import { AssistantNotePreview, AssistantView } from './views';
 import { BatchFileSelectionModal, MERGE_BLOCKERS, MergeDraftModal, MergeNotePicker, mergeLabels } from './modals';
 import { AiAssistantSettingTab } from './settings-tab';
+import { localDay, readDataFile, setAside } from './data-file';
 
 /** Fields read from something thrown. Anything can be thrown, so each field may be missing. */
 interface ErrorLike {
@@ -771,7 +772,8 @@ class AiAssistantSuite extends Plugin {
         this.registerCustomActionCommands();
 
         // This adds a settings tab so the user can configure various aspects of the plugin
-        this.addSettingTab(new AiAssistantSettingTab(this.app, this));
+        this.settingTab = new AiAssistantSettingTab(this.app, this);
+        this.addSettingTab(this.settingTab);
     }
 
     onunload() {
@@ -3852,8 +3854,18 @@ ${content}`)
 
 
 
+    /** data.json is there but could not be read: the defaults in memory must not replace it unseen. */
+    private dataUnreadable = false;
+    private settingTab: AiAssistantSettingTab | null = null;
+
     async loadSettings(): Promise<void> {
-        const stored: unknown = await this.loadData() || {};
+        const read = await readDataFile(() => this.loadData(), false);
+        this.dataUnreadable = read.state === 'unreadable';
+        if (this.dataUnreadable) new Notice(tr('AI 助手：读不出设置文件（data.json），暂时用默认设置。覆盖它之前会先留一份副本。', 'AI Assistant Suite could not read its settings file (data.json) and runs on the default settings. A copy is kept before anything is saved over it.'), 10000);
+        await this.useSettings(read.state === 'ok' ? read.data : {});
+    }
+
+    private async useSettings(stored: object): Promise<void> {
         // Whatever was saved, over the defaults; migrateLegacySettings() and normalizeSettings() check it next.
         this.settings = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) as Settings, stored);
         // Removed so the check below can tell a first run from saved configurations.
@@ -3866,9 +3878,38 @@ ${content}`)
         if (firstRun) this.settings.apiConfigs[0].ai = this.firstRunSlot();
         const pinned = this.pinCliModels(firstRun, at(stored, 'cliModelsPinned') === true);
         const migrated = await this.moveKeysToSecretStorage();
-        if (migrated || upgraded || reshaped || pinned) {
+        if (!this.dataUnreadable && (migrated || upgraded || reshaped || pinned)) {
             await this.saveSettings();
         }
+    }
+
+    /** Copies an unreadable data.json aside before the first save over it. Returns false when nothing may be saved. */
+    private async mayOverwrite(): Promise<boolean> {
+        const { vault } = this.app;
+        const found = await setAside(vault.adapter, this.manifest.dir ?? `${vault.configDir}/plugins/${this.manifest.id}`, localDay());
+        if (found.state === 'unreadable') {
+            new Notice(tr('AI 助手：没有保存。设置文件（data.json）既读不出，也无法复制。', 'AI Assistant Suite: not saved. The settings file (data.json) can be neither read nor copied.'), 10000);
+            return false;
+        }
+        this.dataUnreadable = false;
+        if (found.state === 'ok') {
+            // Whole again, for example once a sync has finished: what was saved comes back instead of being written over.
+            // The undo records made meanwhile stay, because notes were changed with them.
+            const { rollbackHistory, rollbackRedoHistory, mergeDrafts } = this.settings;
+            // The model lists of the file: the save that follows would replace them with the empty ones of this start.
+            this.aiCache = undefined;
+            await this.useSettings(found.data);
+            const both = <T extends { id: string }>(now: T[] | undefined, saved: T[] | undefined, limit: number): T[] =>
+                [...(now ?? []), ...(saved ?? []).filter(old => !(now ?? []).some(item => item.id === old.id))].slice(0, limit);
+            this.settings.rollbackHistory = both(rollbackHistory, this.settings.rollbackHistory, 30);
+            this.settings.rollbackRedoHistory = both(rollbackRedoHistory, this.settings.rollbackRedoHistory, 30);
+            this.settings.mergeDrafts = both(mergeDrafts, this.settings.mergeDrafts, 10);
+            this.settingTab?.update();
+            new Notice(tr('AI 助手：设置文件又能读取了，已恢复原来的设置。刚才改的设置请再改一次。', 'AI Assistant Suite: the settings file can be read again. Your saved settings are back; please make your last change once more.'), 10000);
+        } else if (found.state === 'aside' && found.backup) {
+            new Notice(`${tr('AI 助手：读不出的设置文件已另存为', 'AI Assistant Suite: the unreadable settings file was kept as')} ${found.backup}`, 10000);
+        }
+        return true;
     }
 
     /**
@@ -3892,6 +3933,7 @@ ${content}`)
     }
 
     async saveSettings(): Promise<void> {
+        if (this.dataUnreadable && !await this.mayOverwrite()) return;
         if (this.aiCache) this.settings.modelCache = this.aiCache.toJSON();
         await this.saveData(this.settings);
     }
